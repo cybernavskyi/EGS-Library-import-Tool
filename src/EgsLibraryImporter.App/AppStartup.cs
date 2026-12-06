@@ -121,7 +121,7 @@ internal static class AppStartup
     /// </summary>
     private static ImportServices CreateTestModeServices() => new()
     {
-        Launcher = new EpicLauncher(TestModeLauncherName, TestModeHelperName, [TestModeLauncherName, TestModeHelperName]),
+        Launcher = new EpicLauncher(TestModeLauncherName, TestModeHelperName, new[] { TestModeLauncherName, TestModeHelperName }),
         RecycleBin = new WindowsRecycleBin(),
         Time = TimeProvider.System,
     };
