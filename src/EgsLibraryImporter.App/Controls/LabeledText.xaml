@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="EgsLibraryImporter.App.Controls.LabeledText"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False"
+    Visibility="Collapsed">
+
+    <!-- A label over a value; hidden while the value is empty. -->
+    <StackPanel Spacing="2">
+        <TextBlock x:Name="LabelBlock" Style="{StaticResource LabelStyle}" />
+        <TextBlock x:Name="ValueBlock" Style="{StaticResource TextStyle}" IsTextSelectionEnabled="True" />
+    </StackPanel>
+</UserControl>
