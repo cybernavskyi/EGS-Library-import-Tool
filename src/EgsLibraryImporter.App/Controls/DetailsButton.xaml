@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="EgsLibraryImporter.App.Controls.DetailsButton"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:text="using:EgsLibraryImporter.Presentation.Text"
+    IsTabStop="False"
+    Visibility="Collapsed">
+
+    <!-- Technical details behind a small button: they open in a flyout and take no room in the layout. -->
+    <Button
+        Content="{x:Bind text:UiText.TechnicalDetailsHeader}"
+        ToolTipService.ToolTip="{x:Bind text:UiText.TechnicalDetailsTip}">
+        <Button.Flyout>
+            <Flyout>
+                <ScrollViewer MaxWidth="560" MaxHeight="320" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="Body" Style="{StaticResource DetailsTextStyle}" />
+                </ScrollViewer>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

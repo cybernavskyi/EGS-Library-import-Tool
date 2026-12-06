@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="EgsLibraryImporter.App.Views.MainView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:EgsLibraryImporter.App"
+    xmlns:views="using:EgsLibraryImporter.App.Views"
+    xmlns:controls="using:EgsLibraryImporter.App.Controls"
+    xmlns:text="using:EgsLibraryImporter.Presentation.Text"
+    xmlns:recovery="using:EgsLibraryImporter.Presentation.Recovery"
+    SizeChanged="OnSizeChanged">
+
+    <!--
+        Bindings to functions of Ui take only values that are never null (bool, enum, number): a compiled binding does
+        not call its function when an argument is null. Texts that may be null are bound directly.
+    -->
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ============================================================ Header -->
+        <Grid Padding="16,10,16,6" ColumnSpacing="16" RowSpacing="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{x:Bind text:UiText.AppTitle}" />
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind local:AppShell.VersionText}" />
+            </StackPanel>
+            <!-- The launcher is closed: a short line is enough. -->
+            <StackPanel
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="6"
+                Visibility="{x:Bind local:Ui.Hide(ViewModel.Launcher.IsBannerVisible), Mode=OneWay}">
+                <FontIcon FontSize="14" Glyph="&#xE73E;" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource TextStyle}" Text="{x:Bind ViewModel.Launcher.BannerTitle, Mode=OneWay}" />
+            </StackPanel>
+            <!-- Test mode: always in sight, so that a test run can never be mistaken for a real one. -->
+            <Border
+                Grid.Row="1"
+                Grid.ColumnSpan="2"
+                Padding="10,4"
+                Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
+                CornerRadius="4"
+                Visibility="{x:Bind local:AppShell.IsTestMode}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="14" Glyph="&#xE946;" Foreground="{ThemeResource SystemFillColorAttentionBrush}" />
+                    <!-- At most two lines (the paths come last); the whole text is in the tooltip. -->
+                    <TextBlock
+                        Grid.Column="1"
+                        MaxLines="2"
+                        Style="{StaticResource SecondaryTextStyle}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTipService.ToolTip="{x:Bind local:AppShell.TestModeText}">
+                        <Run FontWeight="SemiBold" Text="{x:Bind text:UiText.TestModeTitle}" />
+                        <Run Text="{x:Bind local:AppShell.TestModeText}" />
+                    </TextBlock>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================================================ Banners (at most a part of the height; they scroll) -->
+        <ScrollViewer x:Name="BannersScroll" Grid.Row="1" Padding="16,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="8">
+                <!-- What the operation panel waits for: a decision, or the end of a running operation. -->
+                <InfoBar
+                    local:AutoHide.WhenClosed="True"
+                    IsClosable="False"
+                    Severity="Informational"
+                    Title="{x:Bind text:UiText.OperationWaitingTitle}"
+                    Message="{x:Bind text:UiText.OperationWaitingText}"
+                    IsOpen="{x:Bind local:Ui.Any(ViewModel.ImportFlow.IsConfirming, ViewModel.RollbackFlow.IsConfirming, ViewModel.RecoveryFlow.IsConfirming, ViewModel.DismissFlow.IsConfirming, ViewModel.CleanupFlow.IsConfirming, x:False), Mode=OneWay}" />
+                <InfoBar
+                    local:AutoHide.WhenClosed="True"
+                    IsClosable="False"
+                    Severity="Informational"
+                    Title="{x:Bind text:UiText.OperationRunningTitle}"
+                    Message="{x:Bind text:UiText.OperationRunningText}"
+                    IsOpen="{x:Bind local:Ui.Any(ViewModel.ImportFlow.IsRunning, ViewModel.RollbackFlow.IsRunning, ViewModel.RecoveryFlow.IsRunning, ViewModel.DismissFlow.IsRunning, ViewModel.CleanupFlow.IsRunning, ViewModel.FileCheck.IsRunning), Mode=OneWay}" />
+
+                <!-- Then what blocks imports most: unfinished imports could not be checked. -->
+                <InfoBar
+                    local:AutoHide.WhenClosed="True"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.InterruptedImports.CheckFailed, Mode=OneWay}"
+                    Severity="Warning"
+                    Title="{x:Bind text:UiText.InterruptedCheckFailedTitle}"
+                    Message="{x:Bind text:UiText.InterruptedCheckFailedText}">
+                    <InfoBar.ActionButton>
+                        <Button
+                            Command="{x:Bind ViewModel.InterruptedImports.RefreshCommand}"
+                            Content="{x:Bind text:UiText.CheckInterruptedAgainButton}"
+                            ToolTipService.ToolTip="{x:Bind text:UiText.CheckInterruptedAgainTip}" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+
+                <!-- Unfinished imports and backups without a readable record: one entry each, with its action. -->
+                <ItemsControl
+                    Margin="0,0,0,-8"
+                    IsTabStop="False"
+                    ItemsSource="{x:Bind ViewModel.InterruptedImports.Items}"
+                    Visibility="{x:Bind ViewModel.InterruptedImports.HasItems, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="recovery:InterruptedImportItem">
+                            <InfoBar
+                                Margin="0,0,0,8"
+                                Style="{StaticResource PanelInfoBarStyle}"
+                                Title="{x:Bind Title}"
+                                Message="{x:Bind Message}"
+                                Severity="{x:Bind local:Ui.InterruptedSeverity(Kind)}">
+                                <StackPanel Margin="0,0,0,10" Orientation="Horizontal" Spacing="8">
+                                    <Button
+                                        Command="{x:Bind local:AppShell.Main.RecoverCommand}"
+                                        CommandParameter="{x:Bind}"
+                                        Content="{x:Bind ActionButtonText}"
+                                        Style="{StaticResource AccentButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind text:UiText.RecoverTip}"
+                                        Visibility="{x:Bind CanRecover}" />
+                                    <Button
+                                        Command="{x:Bind local:AppShell.Main.DismissBackupCommand}"
+                                        CommandParameter="{x:Bind}"
+                                        Content="{x:Bind ActionButtonText}"
+                                        ToolTipService.ToolTip="{x:Bind text:UiText.DismissBackupTip}"
+                                        Visibility="{x:Bind CanDismiss}" />
+                                    <controls:DetailsButton Text="{x:Bind Details}" />
+                                </StackPanel>
+                            </InfoBar>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- The launcher: running, not checked, check failed, closing; the confirmation of closing it. -->
+                <InfoBar
+                    x:Name="LauncherBanner"
+                    local:AutoHide.WhenClosed="True"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.Launcher.IsBannerVisible, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.Launcher.BannerTitle, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.Launcher.BannerText, Mode=OneWay}"
+                    Severity="{x:Bind local:Ui.Severity(ViewModel.Launcher.BannerSeverity), Mode=OneWay}">
+                    <StackPanel Margin="0,0,0,10" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind local:Ui.Hide(ViewModel.Launcher.IsConfirmingClose), Mode=OneWay}">
+                            <Button
+                                Command="{x:Bind ViewModel.Launcher.RequestCloseCommand}"
+                                Content="{x:Bind text:UiText.CloseLauncherButton}"
+                                ToolTipService.ToolTip="{x:Bind text:UiText.CloseLauncherTip}"
+                                Visibility="{x:Bind ViewModel.Launcher.IsRunning, Mode=OneWay}" />
+                            <Button
+                                Command="{x:Bind ViewModel.Launcher.RefreshCommand}"
+                                Content="{x:Bind text:UiText.CheckLauncherAgainButton}"
+                                ToolTipService.ToolTip="{x:Bind text:UiText.CheckLauncherAgainTip}" />
+                            <controls:DetailsButton Text="{x:Bind ViewModel.Launcher.BannerDetails, Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Launcher.IsConfirmingClose, Mode=OneWay}">
+                            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind ViewModel.Launcher.ConfirmationTitle}" />
+                            <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind ViewModel.Launcher.ConfirmationText}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    Command="{x:Bind ViewModel.Launcher.ConfirmCloseCommand}"
+                                    Content="{x:Bind text:UiText.LauncherConfirmButton}"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    ToolTipService.ToolTip="{x:Bind text:UiText.ConfirmCloseLauncherTip}" />
+                                <Button
+                                    Command="{x:Bind ViewModel.Launcher.CancelCloseCommand}"
+                                    Content="{x:Bind text:UiText.LauncherCancelButton}"
+                                    ToolTipService.ToolTip="{x:Bind text:UiText.KeepLauncherOpenTip}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </InfoBar>
+
+                <!-- The outcome of closing the launcher, until it is dismissed. -->
+                <InfoBar
+                    local:AutoHide.WhenClosed="True"
+                    IsClosable="True"
+                    IsOpen="{x:Bind ViewModel.Launcher.HasCloseResult, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.Launcher.CloseResultTitle, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.Launcher.CloseResultMessage, Mode=OneWay}"
+                    Severity="{x:Bind local:Ui.Severity(ViewModel.Launcher.CloseResultSeverity), Mode=OneWay}"
+                    CloseButtonCommand="{x:Bind ViewModel.Launcher.DismissCloseResultCommand}">
+                    <controls:DetailsButton Margin="0,0,0,10" Text="{x:Bind ViewModel.Launcher.CloseResultDetails, Mode=OneWay}" />
+                </InfoBar>
+
+                <!-- Messages for the user: each can be dismissed. -->
+                <ItemsControl
+                    Margin="0,0,0,-8"
+                    IsTabStop="False"
+                    ItemTemplate="{StaticResource NotificationTemplate}"
+                    ItemsSource="{x:Bind ViewModel.Notifications.Items}"
+                    Visibility="{x:Bind ViewModel.Notifications.HasItems, Mode=OneWay}" />
+                <Button
+                    Command="{x:Bind ViewModel.Notifications.ClearCommand}"
+                    Content="{x:Bind text:UiText.ClearMessagesButton}"
+                    ToolTipService.ToolTip="{x:Bind text:UiText.ClearMessagesTip}"
+                    Visibility="{x:Bind ViewModel.Notifications.HasItems, Mode=OneWay}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============================================================ Sections and, to the right, the operation panel -->
+        <Grid
+            x:Name="MainArea"
+            Grid.Row="3"
+            Padding="16,6,16,8"
+            ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <SelectorBar x:Name="Sections" AutomationProperties.Name="{x:Bind text:UiText.SectionsName}">
+                    <SelectorBarItem x:Name="GamesTab" IsSelected="True" Text="{x:Bind text:UiText.GamesSectionTitle}" />
+                    <SelectorBarItem x:Name="HistoryTab" Text="{x:Bind text:UiText.HistoryTitle}" />
+                </SelectorBar>
+                <views:GamesView x:Name="GamesSection" Grid.Row="1" Visibility="{x:Bind GamesTab.IsSelected, Mode=OneWay}" />
+                <views:HistoryView Grid.Row="1" Visibility="{x:Bind HistoryTab.IsSelected, Mode=OneWay}" />
+            </Grid>
+
+            <!-- One panel for the whole window: the operation shown now (import, undo, recovery, backup folder, old folders, file check). -->
+            <Border
+                x:Name="OperationPanelHost"
+                Grid.Column="1"
+                Width="460"
+                Padding="0"
+                Style="{StaticResource CardStyle}"
+                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                BorderThickness="2"
+                AutomationProperties.Name="{x:Bind text:UiText.OperationPanelName}"
+                Visibility="{x:Bind local:Ui.ShowAny(ViewModel.ImportFlow.IsActive, ViewModel.RollbackFlow.IsActive, ViewModel.RecoveryFlow.IsActive, ViewModel.DismissFlow.IsActive, ViewModel.CleanupFlow.IsActive, ViewModel.FileCheck.IsActive), Mode=OneWay}">
+                <!-- A tab stop of its own: the window moves the focus here when the panel opens or an operation runs, so that
+                     keyboard and screen reader users land where a decision or a result is waiting; arrows scroll it. -->
+                <ScrollViewer
+                    x:Name="OperationScroll"
+                    Padding="16"
+                    IsTabStop="True"
+                    AutomationProperties.Name="{x:Bind text:UiText.OperationPanelName}"
+                    VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <views:ImportPanel Visibility="{x:Bind ViewModel.ImportFlow.IsActive, Mode=OneWay}" />
+                        <views:RollbackPanel Visibility="{x:Bind ViewModel.RollbackFlow.IsActive, Mode=OneWay}" />
+                        <views:RecoveryPanel Visibility="{x:Bind ViewModel.RecoveryFlow.IsActive, Mode=OneWay}" />
+                        <views:DismissPanel Visibility="{x:Bind ViewModel.DismissFlow.IsActive, Mode=OneWay}" />
+                        <views:CleanupPanel Visibility="{x:Bind ViewModel.CleanupFlow.IsActive, Mode=OneWay}" />
+                        <views:FileCheckPanel Visibility="{x:Bind ViewModel.FileCheck.IsActive, Mode=OneWay}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ============================================================ The window can't be closed yet -->
+        <InfoBar
+            x:Name="CloseBlockedBar"
+            Grid.Row="4"
+            Margin="16,0,16,8"
+            local:AutoHide.WhenClosed="True"
+            IsClosable="True"
+            IsOpen="False"
+            Severity="Warning"
+            Title="{x:Bind text:UiText.CloseBlockedTitle}"
+            Message="{x:Bind text:UiText.CloseBlockedText}" />
+
+        <!-- ============================================================ Status line: what the program does now -->
+        <Border
+            Grid.Row="5"
+            Padding="16,6"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ProgressRing
+                    Width="16"
+                    Height="16"
+                    AutomationProperties.Name="{x:Bind text:UiText.BusyIndicatorName}"
+                    IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                <TextBlock
+                    x:Name="StatusText"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource TextStyle}"
+                    Text="{x:Bind ViewModel.StatusLine, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

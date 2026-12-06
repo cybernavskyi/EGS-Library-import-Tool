@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="EgsLibraryImporter.App.Views.RollbackPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:EgsLibraryImporter.App"
+    xmlns:controls="using:EgsLibraryImporter.App.Controls"
+    xmlns:text="using:EgsLibraryImporter.Presentation.Text"
+    xmlns:importing="using:EgsLibraryImporter.Presentation.Importing">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="RollbackGameTemplate" x:DataType="importing:RollbackGameItem">
+            <StackPanel Margin="0,4" Spacing="2">
+                <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind Title}" />
+                <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Summary}" />
+                <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
+                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RollbackActionTemplate}" ItemsSource="{x:Bind Actions}" />
+                <controls:TechnicalDetails Header="{x:Bind text:UiText.GameTechnicalDetailsHeader}" Text="{x:Bind Details}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- Undoing an import: check, confirmation, the undo and its result. -->
+    <StackPanel Spacing="12">
+        <InfoBar
+            Style="{StaticResource PanelInfoBarStyle}"
+            Title="{x:Bind Flow.StatusTitle, Mode=OneWay}"
+            Message="{x:Bind Flow.StatusText, Mode=OneWay}"
+            Severity="{x:Bind local:Ui.Severity(Flow.StatusSeverity), Mode=OneWay}" />
+
+        <ProgressBar AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" IsIndeterminate="{x:Bind Flow.IsChecking, Mode=OneWay}" Visibility="{x:Bind Flow.IsChecking, Mode=OneWay}" />
+
+        <!-- ============================================================ Confirmation -->
+        <StackPanel Spacing="12" Visibility="{x:Bind Flow.IsConfirming, Mode=OneWay}">
+            <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.ShowCount(Flow.PlannedGames.Count), Mode=OneWay}">
+                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.WhatWillBeDoneLabel}" />
+                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RollbackGameTemplate}" ItemsSource="{x:Bind Flow.PlannedGames, Mode=OneWay}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToUndo), Mode=OneWay}">
+                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.ConfirmNotesLabel}" />
+                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind Flow.ConfirmationNotes, Mode=OneWay}" />
+            </StackPanel>
+
+            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource ReasonTextStyle}" Text="{x:Bind Flow.ConfirmUnavailableReason, Mode=OneWay}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    Command="{x:Bind Flow.ConfirmCommand}"
+                    Content="{x:Bind Flow.ConfirmButtonText}"
+                    Style="{StaticResource AccentButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind text:UiText.ConfirmUndoTip}"
+                    Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToUndo), Mode=OneWay}" />
+                <Button
+                    Command="{x:Bind Flow.CancelCommand}"
+                    Content="{x:Bind Flow.CancelButtonText}"
+                    ToolTipService.ToolTip="{x:Bind text:UiText.CancelOperationTip}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- ============================================================ Progress -->
+        <StackPanel Spacing="6" Visibility="{x:Bind Flow.IsRunning, Mode=OneWay}">
+            <ProgressBar AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" Maximum="1" Value="{x:Bind Flow.ProgressFraction, Mode=OneWay}" />
+            <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Flow.ProgressText, Mode=OneWay}" />
+            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.ProgressNote, Mode=OneWay}" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon FontSize="12" Glyph="&#xE72E;" />
+                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.CannotStopNote}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- ============================================================ Result -->
+        <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.ShowCount(Flow.GameResults.Count), Mode=OneWay}">
+            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.WhatHappenedLabel}" />
+            <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RollbackGameTemplate}" ItemsSource="{x:Bind Flow.GameResults, Mode=OneWay}" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button
+                Command="{x:Bind Flow.CheckAgainCommand}"
+                Content="{x:Bind Flow.CheckAgainButtonText}"
+                ToolTipService.ToolTip="{x:Bind text:UiText.CheckAgainTip}"
+                Visibility="{x:Bind Flow.IsRefused, Mode=OneWay}" />
+            <Button
+                Command="{x:Bind Flow.CloseCommand}"
+                Content="{x:Bind Flow.CloseButtonText}"
+                ToolTipService.ToolTip="{x:Bind text:UiText.ClosePanelTip}"
+                Visibility="{x:Bind local:Ui.ShowEither(Flow.IsFinished, Flow.IsRefused), Mode=OneWay}" />
+        </StackPanel>
+
+        <controls:TechnicalDetails Header="{x:Bind text:UiText.OperationTechnicalDetailsHeader}" Text="{x:Bind Flow.StatusDetails, Mode=OneWay}" />
+    </StackPanel>
+</UserControl>
