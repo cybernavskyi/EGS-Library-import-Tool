@@ -9,6 +9,7 @@ namespace EgsLibraryImporter.App.Controls;
 public sealed partial class StatusBadge : UserControl
 {
     private GameStatus _status;
+    private MancpnState _mancpnState;
 
     public StatusBadge()
     {
@@ -27,11 +28,22 @@ public sealed partial class StatusBadge : UserControl
         }
     }
 
+    /// <summary>Distinguishes a locked/unreadable game-name file from a foreign one when <see cref="Status"/> is <see cref="GameStatus.MancpnConflict"/>.</summary>
+    public MancpnState MancpnState
+    {
+        get => _mancpnState;
+        set
+        {
+            _mancpnState = value;
+            Apply();
+        }
+    }
+
     private void Apply()
     {
-        Label.Text = UiText.StatusLabel(_status);
-        AutomationProperties.SetName(this, UiText.StatusBadgeName(_status));
-        ToolTipService.SetToolTip(this, UiText.StatusExplanation(_status));
+        Label.Text = UiText.StatusLabel(_status, _mancpnState);
+        AutomationProperties.SetName(this, UiText.StatusBadgeName(_status, _mancpnState));
+        ToolTipService.SetToolTip(this, UiText.StatusExplanation(_status, _mancpnState));
 
         var ready = Ui.IsReadyStatus(_status);
         var replace = Ui.IsReplaceStatus(_status);

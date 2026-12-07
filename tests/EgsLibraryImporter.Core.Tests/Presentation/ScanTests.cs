@@ -301,4 +301,68 @@ public sealed class ScanViewModelTests
         Assert.True(scan.FoldersChangedSinceScan);
         Assert.Equal(UiText.ScanResultOutdated, scan.OutdatedText);
     }
+
+    [Fact]
+    public async Task Scan_ThrottlesDiscoveringProgress_WhileDeliveringPhaseTransitions()
+    {
+        using var fx = new ImportFixture();
+        var first = fx.CreateFirstGame();
+        var second = fx.CreateSecondGame();
+        for (var i = 0; i < 200; i++)
+        {
+            Directory.CreateDirectory(Path.Combine(fx.Scan.GamesDir, $"Empty_{i:D3}"));
+        }
+
+        var (scan, _, _, notifications) = await CreateAsync(fx.Paths, fx.Scan.GamesDir);
+        var paths = new ConcurrentBag<string?>();
+        scan.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ScanViewModel.ProgressPath) && scan.ProgressPath is not null)
+            {
+                paths.Add(scan.ProgressPath);
+            }
+        };
+
+        await scan.ScanAsync();
+
+        Assert.Equal(ScanState.Completed, scan.State);
+        Assert.Empty(notifications.Items);
+        Assert.Equal(2, scan.Games.Count);
+        Assert.Contains(first, paths);
+        Assert.Contains(second, paths);
+        Assert.True(paths.Count < 100, $"Expected throttled progress updates (< 100 for 200+ folders), got {paths.Count}.");
+
+        // Important transitions: entering analysis and analyzing the final game bypass throttling.
+        Assert.False(ScanViewModel.IsImportantProgress(new ScanProgress(ScanPhase.Discovering, @"X:\A", 5, 0, 0)));
+        Assert.True(ScanViewModel.IsImportantProgress(new ScanProgress(ScanPhase.Analyzing, first, 10, 3, 0)));
+        Assert.False(ScanViewModel.IsImportantProgress(new ScanProgress(ScanPhase.Analyzing, second, 10, 3, 1)));
+        Assert.True(ScanViewModel.IsImportantProgress(new ScanProgress(ScanPhase.Analyzing, second, 10, 3, 2)));
+    }
+
+    [Fact]
+    public async Task Scan_ReportsProgressHandlerErrorsToNotifications()
+    {
+        using var fx = new ImportFixture();
+        fx.CreateFirstGame();
+        var (scan, _, busy, notifications) = await CreateAsync(fx.Paths, fx.Scan.GamesDir);
+        var thrown = 0;
+        scan.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ScanViewModel.ProgressPath)
+                && scan.ProgressPath is not null
+                && Interlocked.Exchange(ref thrown, 1) == 0)
+            {
+                throw new InvalidOperationException("progress handler boom");
+            }
+        };
+
+        await scan.ScanAsync();
+
+        Assert.Equal(1, thrown);
+        Assert.Equal(ScanState.Completed, scan.State);
+        Assert.False(busy.IsBusy);
+        var notice = Assert.Single(notifications.Items);
+        Assert.Equal(UiText.UnexpectedErrorTitle, notice.Title);
+        Assert.Contains("progress handler boom", notice.Details, StringComparison.Ordinal);
+    }
 }

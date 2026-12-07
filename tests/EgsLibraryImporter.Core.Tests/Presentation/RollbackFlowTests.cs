@@ -286,6 +286,35 @@ public sealed class RollbackFlowTests
         Assert.False(main.IsBusy);
     }
 
+    [Fact]
+    public async Task RefusalAfterConfirmation_IncludesRefusalReasonInStatusText()
+    {
+        using var fx = new PresentationFixture();
+        fx.Import.CreateFirstGame();
+        var main = await ImportAllAsync(fx);
+        var flow = main.RollbackFlow;
+        var before = fx.Import.RegistryFiles();
+
+        await main.UndoLatestImportAsync();
+        Assert.Equal(RollbackFlowState.Confirming, flow.State);
+        Assert.True(flow.CanConfirm);
+
+        // Launcher starts between confirmation display and execution without refreshing LauncherViewModel.
+        fx.Launcher.SetRunning("EpicGamesLauncher");
+
+        await flow.ConfirmCommand.ExecuteAsync();
+
+        Assert.Equal(RollbackFlowState.Finished, flow.State);
+        Assert.Equal(RollbackOutcome.Refused, flow.Result!.Outcome);
+        Assert.Equal(RollbackRefusalKind.LauncherRunning, flow.RefusalKind);
+        var expectedReason = UiText.RollbackRefusalText(RollbackRefusalKind.LauncherRunning);
+        Assert.Equal(expectedReason, flow.RefusalText);
+        Assert.Equal(UiText.Sentences(UiText.RollbackOutcomeText(RollbackOutcome.Refused), expectedReason), flow.StatusText);
+        Assert.Contains(expectedReason, flow.StatusText!, StringComparison.Ordinal);
+        ImportFixture.AssertSameFiles(before, fx.Import.RegistryFiles());
+        Assert.False(main.IsBusy);
+    }
+
     /// <summary>Initializes the window model and imports every selected game.</summary>
     private static async Task<MainViewModel> ImportAllAsync(PresentationFixture fx)
     {

@@ -508,6 +508,12 @@ public sealed class ImportFlowViewModel : ObservableObject
                 return;
             }
 
+            if (!IsPlanCurrent())
+            {
+                AbandonOutdatedPlan();
+                return;
+            }
+
             ApplyPlan(plan);
         }
         catch (Exception ex)
@@ -645,8 +651,8 @@ public sealed class ImportFlowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Called when the search changed (a new search started or its result changed): a plan that waits for the
-    /// confirmation is out of date, so the flow is closed with a message. Nothing is written.
+    /// Called when the search or its selection changed: a plan that waits for the confirmation is out of date, so the
+    /// flow is closed with a message. Nothing is written.
     /// </summary>
     internal void CheckPlanIsCurrent()
     {
@@ -660,7 +666,27 @@ public sealed class ImportFlowViewModel : ObservableObject
     {
         try
         {
-            return _planScan is not null && ReferenceEquals(_currentScan(), _planScan);
+            if (_planScan is null || !ReferenceEquals(_currentScan(), _planScan))
+            {
+                return false;
+            }
+
+            var current = _getSelection();
+            if (current is null || !ReferenceEquals(current.Scan, _planScan))
+            {
+                return false;
+            }
+
+            var currentFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var game in current.Games)
+            {
+                if (!currentFolders.Add(game.Directory) || !_selected.ContainsKey(game.Directory))
+                {
+                    return false;
+                }
+            }
+
+            return currentFolders.Count == _selected.Count;
         }
         catch (Exception ex)
         {
@@ -813,7 +839,7 @@ public sealed class ImportFlowViewModel : ObservableObject
         ProgressNote = null;
         SetStatus(
             UiText.ImportOutcomeTitle(result.Outcome),
-            UiText.ImportOutcomeText(result.Outcome, canUndo: wroteSomething && result.BackupId is not null),
+            UiText.ImportOutcomeText(result.Outcome, canUndo: wroteSomething && result.BackupId is not null, anyImported: imported),
             ResultDetails(result),
             UiText.ImportOutcomeSeverity(result.Outcome));
         State = ImportFlowState.Finished;

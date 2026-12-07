@@ -251,6 +251,55 @@ public sealed class GameItemTests
     }
 
     [Fact]
+    public void MancpnConflict_DistinguishesUnreadableFromForeign()
+    {
+        var manifest = new ManifestSummary
+        {
+            InstallationGuid = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1",
+            FilePath = @"X:\Library\Sample Game\.egstore\AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1.manifest",
+            LastWriteTimeUtc = DateTime.UnixEpoch,
+        };
+        var foreign = new GameItemViewModel(TestGames.Make(GameStatus.MancpnConflict) with
+        {
+            MancpnState = MancpnState.Foreign,
+            SelectedManifest = manifest,
+        });
+        var unreadable = new GameItemViewModel(TestGames.Make(GameStatus.MancpnConflict) with
+        {
+            MancpnState = MancpnState.Unreadable,
+            SelectedManifest = manifest,
+        });
+
+        // Foreign keeps the existing conflicting-info wording and move advice.
+        Assert.Equal(MancpnState.Foreign, foreign.MancpnState);
+        Assert.Equal(UiText.StatusLabel(GameStatus.MancpnConflict), foreign.StatusLabel);
+        Assert.Equal(UiText.StatusExplanation(GameStatus.MancpnConflict), foreign.StatusExplanation);
+        Assert.Equal(UiText.StatusAction(GameStatus.MancpnConflict), foreign.WhatYouCanDo);
+        Assert.Contains("points to a different game", foreign.StatusExplanation, StringComparison.Ordinal);
+        Assert.Contains("move", foreign.WhatYouCanDo, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(UiText.DetailConflictingInfoFile, foreign.TechnicalDetails, StringComparison.Ordinal);
+
+        // Unreadable gets its own explanation and advice: locked/inaccessible, close the program and search again, never advise moving.
+        Assert.Equal(MancpnState.Unreadable, unreadable.MancpnState);
+        Assert.Equal(UiText.StatusLabel(GameStatus.MancpnConflict, MancpnState.Unreadable), unreadable.StatusLabel);
+        Assert.Equal(UiText.StatusExplanation(GameStatus.MancpnConflict, MancpnState.Unreadable), unreadable.StatusExplanation);
+        Assert.Equal(UiText.StatusAction(GameStatus.MancpnConflict, MancpnState.Unreadable), unreadable.WhatYouCanDo);
+        Assert.NotEqual(foreign.StatusLabel, unreadable.StatusLabel);
+        Assert.NotEqual(foreign.StatusExplanation, unreadable.StatusExplanation);
+        Assert.NotEqual(foreign.WhatYouCanDo, unreadable.WhatYouCanDo);
+        Assert.NotEqual(
+            UiText.StatusBadgeName(GameStatus.MancpnConflict, MancpnState.Foreign),
+            UiText.StatusBadgeName(GameStatus.MancpnConflict, MancpnState.Unreadable));
+        Assert.DoesNotContain("points to a different game", unreadable.StatusExplanation, StringComparison.Ordinal);
+        Assert.Contains("in use", unreadable.StatusExplanation, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Close", unreadable.WhatYouCanDo, StringComparison.Ordinal);
+        Assert.Contains("search again", unreadable.WhatYouCanDo, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("move", unreadable.WhatYouCanDo, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(UiText.DetailUnreadableInfoFile, unreadable.TechnicalDetails, StringComparison.Ordinal);
+        Assert.Contains("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1.mancpn", unreadable.TechnicalDetails, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TextClass_HasNoConsoleCommandsOrInternalRegistryName()
     {
         // Every string literal of the text class (the namespace "EgsLibraryImporter" itself contains "EgsLi").

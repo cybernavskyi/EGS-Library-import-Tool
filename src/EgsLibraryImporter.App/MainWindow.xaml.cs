@@ -168,14 +168,16 @@ public sealed partial class MainWindow : Window
         var dpi = GetDpiForWindow(AppShell.WindowHandle);
         var scale = dpi > 0 ? dpi / 96.0 : 1.0;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-        var width = Math.Min((int)(StartWidth * scale), (int)(area.Width * 0.94));
-        var height = Math.Min((int)(StartHeight * scale), (int)(area.Height * 0.94));
+        var maxWidth = (int)(area.Width * 0.94);
+        var maxHeight = (int)(area.Height * 0.94);
+        var width = Math.Min((int)(StartWidth * scale), maxWidth);
+        var height = Math.Min((int)(StartHeight * scale), maxHeight);
         AppWindow.MoveAndResize(new RectInt32(area.X + ((area.Width - width) / 2), area.Y + ((area.Height - height) / 2), width, height));
 
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = (int)(MinimumWidth * scale);
-            presenter.PreferredMinimumHeight = (int)(MinimumHeight * scale);
+            presenter.PreferredMinimumWidth = Math.Min((int)(MinimumWidth * scale), maxWidth);
+            presenter.PreferredMinimumHeight = Math.Min((int)(MinimumHeight * scale), maxHeight);
         }
     }
 

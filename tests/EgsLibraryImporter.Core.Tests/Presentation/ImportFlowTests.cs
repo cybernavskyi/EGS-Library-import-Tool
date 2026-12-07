@@ -655,6 +655,103 @@ public sealed class ImportFlowTests
         Assert.Equal(3, main.ImportFlow.ConfirmationNotes.Count);
     }
 
+    [Fact]
+    public async Task FailedFirstGameWithRollbackProblems_UsesPartialChangeOutcomeText_AndCanBeUndoneFromHistory()
+    {
+        using var fx = new PresentationFixture();
+        fx.Import.CreateFirstGame();
+        fx.Import.RecycleBin.FailWhen = path => path.EndsWith(".egi", StringComparison.OrdinalIgnoreCase);
+        fx.ServiceFactory = (settings, services) => new ImportService(settings, services)
+        {
+            FaultInjection = (step, _) =>
+            {
+                if (step == ImportStep.ReplaceRevision)
+                {
+                    throw new IOException("Injected revision failure");
+                }
+            },
+        };
+        var main = await fx.CreateReadyMainAsync();
+        await main.ImportFlow.StartCommand.ExecuteAsync();
+
+        await main.ImportFlow.ConfirmCommand.ExecuteAsync();
+
+        var flow = main.ImportFlow;
+        Assert.Equal(ImportOutcome.Failed, flow.Result!.Outcome);
+        Assert.NotNull(flow.UndoBackupId);
+        Assert.True(flow.UndoCommand.CanExecute(null));
+        Assert.Equal(UiText.ImportOutcomeText(ImportOutcome.Failed, canUndo: true, anyImported: false), flow.StatusText);
+        Assert.DoesNotContain("Games added before it", flow.StatusText!, StringComparison.OrdinalIgnoreCase);
+        var historyItem = Assert.Single(main.History.Items);
+        Assert.True(historyItem.CanUndo);
+        Assert.Same(historyItem, main.History.LatestUndoable);
+        Assert.True(main.UndoLatestImportCommand.CanExecute(null));
+
+        // Clearing the Recycle Bin fault lets the user undo it from the main screen / history.
+        fx.Import.RecycleBin.FailWhen = null;
+        await main.UndoLatestImportCommand.ExecuteAsync();
+        Assert.Equal(RollbackFlowState.Confirming, main.RollbackFlow.State);
+        await main.RollbackFlow.ConfirmCommand.ExecuteAsync();
+        Assert.Equal(RollbackOutcome.Completed, main.RollbackFlow.Result!.Outcome);
+        Assert.False(Assert.Single(main.History.Items).CanUndo);
+        Assert.Null(main.History.LatestUndoable);
+    }
+
+    [Fact]
+    public async Task UncheckingAGameDuringConfirmation_ClosesThePlan_AndPreventsStaleImport()
+    {
+        using var fx = new PresentationFixture();
+        fx.Import.CreateFirstGame();
+        fx.Import.CreateSecondGame();
+        var main = await fx.CreateReadyMainAsync();
+        Assert.Equal(2, main.SelectedCount);
+        var flow = main.ImportFlow;
+        await flow.StartCommand.ExecuteAsync();
+        Assert.Equal(ImportFlowState.Confirming, flow.State);
+        Assert.Equal(2, flow.PlannedGames.Count);
+        Assert.True(main.Scan.Games[0].CanChangeSelection);
+        var before = fx.Import.RegistryFiles();
+
+        main.Scan.Games[0].IsSelected = false;
+
+        Assert.Equal(ImportFlowState.None, flow.State);
+        Assert.Empty(flow.PlannedGames);
+        Assert.Contains(main.Notifications.Items, n => n == UiText.ImportPlanOutdated);
+        await flow.ConfirmAsync();
+        Assert.Equal(ImportFlowState.None, flow.State);
+        ImportFixture.AssertSameFiles(before, fx.Import.RegistryFiles());
+        Assert.Empty(fx.BackupFolders());
+        Assert.True(flow.StartCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task CheckingAnAdditionalGameDuringConfirmation_ClosesThePlan_AndPreventsStaleImport()
+    {
+        using var fx = new PresentationFixture();
+        fx.Import.CreateFirstGame();
+        fx.Import.CreateSecondGame();
+        var main = await fx.CreateReadyMainAsync();
+        var second = main.Scan.Games.Single(g => g.Title == "Second Game");
+        second.IsSelected = false;
+        var flow = main.ImportFlow;
+        await flow.StartCommand.ExecuteAsync();
+        Assert.Equal(ImportFlowState.Confirming, flow.State);
+        Assert.Single(flow.PlannedGames);
+        Assert.True(second.CanChangeSelection);
+        var before = fx.Import.RegistryFiles();
+
+        second.IsSelected = true;
+
+        Assert.Equal(ImportFlowState.None, flow.State);
+        Assert.Empty(flow.PlannedGames);
+        Assert.Contains(main.Notifications.Items, n => n == UiText.ImportPlanOutdated);
+        await flow.ConfirmAsync();
+        Assert.Equal(ImportFlowState.None, flow.State);
+        ImportFixture.AssertSameFiles(before, fx.Import.RegistryFiles());
+        Assert.Empty(fx.BackupFolders());
+        Assert.True(flow.StartCommand.CanExecute(null));
+    }
+
     private static ImportFlowViewModel CreateFlow(
         PresentationFixture fx,
         IReadOnlyList<GameItemViewModel> games,

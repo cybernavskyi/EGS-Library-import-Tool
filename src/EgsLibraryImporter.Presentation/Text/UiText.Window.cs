@@ -242,6 +242,9 @@ public static partial class UiText
     /// <summary>Accessible name of a game's status label.</summary>
     public static string StatusBadgeName(GameStatus status) => $"Status: {StatusLabel(status)}";
 
+    /// <summary>Accessible name of a game's status label, taking the game-name file state into account.</summary>
+    public static string StatusBadgeName(GameStatus status, MancpnState mancpnState) => $"Status: {StatusLabel(status, mancpnState)}";
+
     // ---------------------------------------------------------------- Import and undo on the main screen
 
     public static string ImportSelectedButton => "Import selected games…";

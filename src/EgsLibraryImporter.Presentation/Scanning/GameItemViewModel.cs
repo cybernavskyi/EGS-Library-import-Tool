@@ -75,11 +75,13 @@ public sealed class GameItemViewModel : ObservableObject
 
     public GameStatus Status { get; }
 
-    public string StatusLabel => UiText.StatusLabel(Status);
+    public MancpnState MancpnState => Game.MancpnState;
 
-    public string StatusExplanation => UiText.StatusExplanation(Status);
+    public string StatusLabel => UiText.StatusLabel(Status, MancpnState);
 
-    public string WhatYouCanDo => UiText.StatusAction(Status);
+    public string StatusExplanation => UiText.StatusExplanation(Status, MancpnState);
+
+    public string WhatYouCanDo => UiText.StatusAction(Status, MancpnState);
 
     public bool CanImport { get; }
 
@@ -182,7 +184,10 @@ public sealed class GameItemViewModel : ObservableObject
             if (game.Status == GameStatus.MancpnConflict)
             {
                 var mancpn = Path.Combine(Path.GetDirectoryName(manifest.FilePath) ?? game.Directory, manifest.InstallationGuid + ".mancpn");
-                lines.Add(UiText.TechnicalLine(UiText.DetailConflictingInfoFile, mancpn));
+                var label = game.MancpnState == MancpnState.Unreadable
+                    ? UiText.DetailUnreadableInfoFile
+                    : UiText.DetailConflictingInfoFile;
+                lines.Add(UiText.TechnicalLine(label, mancpn));
             }
         }
 

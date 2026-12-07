@@ -1,5 +1,7 @@
+using System.Reflection;
 using EgsLibraryImporter.Core.Importing;
 using EgsLibraryImporter.Core.Tests.TestSupport;
+using EgsLibraryImporter.Presentation;
 
 namespace EgsLibraryImporter.Core.Tests;
 
@@ -227,5 +229,58 @@ public sealed class BackupGameEntriesTests
 
         Assert.Null(Assert.Single(backup.GameEntries).Title);
         Assert.Equal(new[] { $"app-game [Imported] {dir}" }, backup.Games);
+    }
+
+    [Fact]
+    public async Task FailedGameWithRollbackProblems_SetsHasRollbackProblems()
+    {
+        using var fx = new ImportFixture();
+        var dir = fx.CreateFirstGame();
+        var plan = await fx.PlanAsync(dir);
+        fx.RecycleBin.FailWhen = path => path.EndsWith(".egi", StringComparison.OrdinalIgnoreCase);
+        var service = fx.CreateService();
+        service.FaultInjection = (step, _) =>
+        {
+            if (step == ImportStep.ReplaceRevision)
+            {
+                throw new IOException("Injected revision failure");
+            }
+        };
+        var import = service.Import(plan);
+        Assert.Equal(ImportOutcome.Failed, import.Outcome);
+
+        var backup = Assert.Single(fx.CreateService().ListBackups());
+        var game = Assert.Single(backup.GameEntries);
+        Assert.Equal(JournalGameStatus.Failed, game.Status);
+        Assert.False(game.IsUndone);
+        Assert.True(game.HasRollbackProblems);
+
+        // When rollback problems are empty, HasRollbackProblems is false.
+        fx.EditJournal(import.BackupId!, j => j.Games[0].RollbackProblems.Clear());
+        var cleared = Assert.Single(Assert.Single(fx.CreateService().ListBackups()).GameEntries);
+        Assert.False(cleared.HasRollbackProblems);
+    }
+
+    [Fact]
+    public async Task DefaultAppVersion_MatchesRootDirectoryBuildProps()
+    {
+        Assert.Equal("2.0.0", ImportSettings.DefaultAppVersion.Split('+')[0]);
+
+        var presentationVersion = typeof(MainViewModel).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
+        Assert.NotNull(presentationVersion);
+        Assert.Equal("2.0.0", presentationVersion.Split('+')[0]);
+
+        using var fx = new ImportFixture();
+        var dir = fx.CreateFirstGame();
+        var plan = await fx.PlanAsync(dir);
+        var service = new ImportService(fx.Settings with { AppVersion = ImportSettings.DefaultAppVersion }, fx.Services);
+        var import = service.Import(plan);
+        Assert.Equal(ImportOutcome.Completed, import.Outcome);
+
+        var backup = Assert.Single(service.ListBackups());
+        Assert.NotNull(backup.AppVersion);
+        Assert.Equal("2.0.0", backup.AppVersion.Split('+')[0]);
     }
 }
