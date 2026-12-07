@@ -285,6 +285,46 @@ public sealed class CliCommandTests
     }
 
     [Fact]
+    public async Task Cleanup_MixedBackup_Returns0WhenAtLeastOneActionable_And4WhenAllRefused()
+    {
+        using var fx = new ImportFixture();
+        const string firstOldId = "0123456789ABCDEF0123456789ABCDE1";
+        var oldFirstDir = Path.Combine(fx.Scan.Root, "old-install", "First");
+        Directory.CreateDirectory(Path.Combine(oldFirstDir, ".egstore"));
+        File.WriteAllBytes(Path.Combine(oldFirstDir, "old.bin"), new byte[10]);
+        File.WriteAllBytes(
+            Path.Combine(oldFirstDir, ".egstore", firstOldId + ".mancpn"),
+            Core.Eosh.MancpnSerializer.Serialize(ScanFixture.Ns, ScanFixture.Item, ScanFixture.App));
+        fx.Scan.AddEgi(firstOldId, oldFirstDir, Core.Eosh.EgiStates.Incomplete);
+        var (_, oldSecondDir) = fx.AddReplaceableSecondGameEntry();
+
+        var import = await fx.ImportAsync(fx.CreateFirstGame(), fx.CreateSecondGame());
+        Assert.Equal(ImportOutcome.Completed, import.Outcome);
+        var id = import.BackupId!;
+
+        // Remove the first old folder so it becomes Refused (DoesNotExist), while the second remains valid.
+        Directory.Delete(oldFirstDir, recursive: true);
+
+        var mixedDryRun = await RunAsync(fx, "cleanup", id);
+        Assert.Equal(0, mixedDryRun.Code);
+        Assert.Contains("[Refused]", mixedDryRun.Output, StringComparison.Ordinal);
+        Assert.Contains("[Planned]", mixedDryRun.Output, StringComparison.Ordinal);
+        Assert.True(Directory.Exists(oldSecondDir));
+
+        var mixedApply = await RunAsync(fx, "cleanup", id, "--yes");
+        Assert.Equal(0, mixedApply.Code);
+        Assert.Contains("[Refused]", mixedApply.Output, StringComparison.Ordinal);
+        Assert.Contains("[Recycled]", mixedApply.Output, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(oldSecondDir));
+
+        // Now all leftovers are Refused -> both dry-run and --yes return 4.
+        var allRefusedDryRun = await RunAsync(fx, "cleanup", id);
+        var allRefusedApply = await RunAsync(fx, "cleanup", id, "--yes");
+        Assert.Equal(4, allRefusedDryRun.Code);
+        Assert.Equal(4, allRefusedApply.Code);
+    }
+
+    [Fact]
     public async Task Backups_ShowsInterruptedImport_RecoverPlansThenRecovers()
     {
         using var fx = new ImportFixture();

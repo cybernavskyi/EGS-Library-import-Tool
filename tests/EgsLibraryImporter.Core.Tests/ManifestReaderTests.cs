@@ -381,6 +381,82 @@ public sealed class ManifestReaderTests
         Assert.Equal("5.5.0", ManifestReader.ReadFile(path).BuildVersion);
     }
 
+    [Fact]
+    public void Parse_UncompressedManifest_DoesNotCopyPayloadBuffer()
+    {
+        var builder = SampleBuilder();
+        builder.Compress = false;
+        var baseData = builder.BuildData();
+
+        // Replace the skipped CDL section with a 4 MB section to make any full-buffer copy unmistakable.
+        var metaSize = (int)BinaryPrimitives.ReadUInt32LittleEndian(baseData);
+        var cdlSize = (int)BinaryPrimitives.ReadUInt32LittleEndian(baseData.AsSpan(metaSize));
+        const int bigCdlSize = 4 * 1024 * 1024;
+        var bigData = new byte[metaSize + bigCdlSize + (baseData.Length - metaSize - cdlSize)];
+        Buffer.BlockCopy(baseData, 0, bigData, 0, metaSize);
+        BinaryPrimitives.WriteUInt32LittleEndian(bigData.AsSpan(metaSize), bigCdlSize);
+        Buffer.BlockCopy(baseData, metaSize + cdlSize, bigData, metaSize + bigCdlSize, baseData.Length - metaSize - cdlSize);
+        var bytes = builder.Wrap(bigData);
+
+        var before = GC.GetTotalAllocatedBytes(precise: true);
+        var manifest = ManifestReader.Parse(bytes);
+        var allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
+
+        Assert.Equal("5.5.0", manifest.BuildVersion);
+        Assert.Equal(3, manifest.Files.Count);
+        Assert.True(allocated < 1024 * 1024, $"Allocated {allocated} bytes for uncompressed parse.");
+    }
+
+    [Fact]
+    public void Parse_PrereqCountAboveLimit_IsTooLarge()
+    {
+        var builder = SampleBuilder();
+        builder.PrereqIds.Clear();
+        for (var i = 0; i <= ManifestReader.MaxPrereqIds; i++)
+        {
+            builder.PrereqIds.Add("p");
+        }
+
+        Assert.Equal(ManifestErrorKind.TooLarge, ParseFails(builder.Build()).Kind);
+    }
+
+    [Fact]
+    public void Parse_CustomFieldCountAboveLimit_IsTooLarge()
+    {
+        var builder = SampleBuilder();
+        builder.CustomFields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i <= ManifestReader.MaxCustomFields; i++)
+        {
+            builder.CustomFields["k" + i] = "v";
+        }
+
+        Assert.Equal(ManifestErrorKind.TooLarge, ParseFails(builder.Build()).Kind);
+    }
+
+    [Fact]
+    public void Parse_FileCountAboveLimit_IsTooLarge()
+    {
+        var builder = SampleBuilder();
+        builder.Compress = false;
+        var baseData = builder.BuildData();
+        var metaSize = (int)BinaryPrimitives.ReadUInt32LittleEndian(baseData);
+        var cdlSize = (int)BinaryPrimitives.ReadUInt32LittleEndian(baseData.AsSpan(metaSize));
+        var headerPrefix = metaSize + cdlSize;
+
+        var overLimitCount = ManifestReader.MaxFileCount + 1;
+        var fmlBodyBytes = 1 + 4 + (overLimitCount * 37);
+        var fmlSize = 4 + fmlBodyBytes;
+        var raw = new byte[headerPrefix + fmlSize];
+        Buffer.BlockCopy(baseData, 0, raw, 0, headerPrefix);
+        BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(headerPrefix), (uint)fmlSize);
+        raw[headerPrefix + 4] = 0;
+        BinaryPrimitives.WriteUInt32LittleEndian(raw.AsSpan(headerPrefix + 5), (uint)overLimitCount);
+
+        var bytes = builder.Wrap(raw);
+
+        Assert.Equal(ManifestErrorKind.TooLarge, ParseFails(bytes).Kind);
+    }
+
     private static byte[] BuildRawData(Action<BinaryWriter> meta)
     {
         using var stream = new MemoryStream();

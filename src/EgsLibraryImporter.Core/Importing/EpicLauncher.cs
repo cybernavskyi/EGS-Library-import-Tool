@@ -154,15 +154,30 @@ public sealed class EpicLauncher : IEpicLauncher
         }
 
         // Only processes whose start time was verified are terminated, each on its own.
-        var targets = launchers.Concat(descendants.Where(d => d.StartTime is not null)).ToList();
         var denied = new List<string>();
         var errors = new List<string>();
+        var targets = new List<ProcessEntry>();
+        foreach (var launcher in launchers)
+        {
+            if (launcher.StartTime is null)
+            {
+                errors.Add($"{launcher.Name} (pid {launcher.Id}): start time could not be verified; process was not terminated.");
+            }
+            else
+            {
+                targets.Add(launcher);
+            }
+        }
+
+        targets.AddRange(descendants.Where(d => d.StartTime is not null));
         foreach (var target in targets)
         {
             try
             {
                 using var process = Process.GetProcessById(target.Id);
-                if (target.StartTime is { } started && process.StartTime.ToUniversalTime() != started)
+                if (target.StartTime is not { } started
+                    || !string.Equals(process.ProcessName, target.Name, StringComparison.OrdinalIgnoreCase)
+                    || process.StartTime.ToUniversalTime() != started)
                 {
                     continue; // another process got this id meanwhile
                 }
@@ -200,7 +215,8 @@ public sealed class EpicLauncher : IEpicLauncher
                 return new LauncherCloseResult(LauncherCloseStatus.Closed, []);
             }
 
-            if (stopwatch.Elapsed >= limit)
+            var elapsed = stopwatch.Elapsed;
+            if (elapsed >= limit)
             {
                 if (denied.Count > 0)
                 {
@@ -215,7 +231,7 @@ public sealed class EpicLauncher : IEpicLauncher
                 return new LauncherCloseResult(LauncherCloseStatus.Timeout, remaining);
             }
 
-            var wait = limit - stopwatch.Elapsed;
+            var wait = limit - elapsed;
             await Task.Delay(wait < PollInterval ? wait : PollInterval, cancellationToken).ConfigureAwait(false);
         }
     }

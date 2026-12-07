@@ -344,9 +344,10 @@ internal static class CliApp
             return ExitCodes.Failed;
         }
 
-        return result.Items.Count == 0 || result.Items.Any(i => i.Status == CleanupItemStatus.Refused)
-            ? ExitCodes.Refused
-            : ExitCodes.Success;
+        var actionable = options.Yes ? CleanupItemStatus.Recycled : CleanupItemStatus.Planned;
+        return result.Items.Any(i => i.Status == actionable)
+            ? ExitCodes.Success
+            : ExitCodes.Refused;
     }
 
     private static async Task<int> VerifyAsync(CliOptions options, EpicPaths paths, TextWriter output, TextWriter error, CancellationToken cancellationToken)

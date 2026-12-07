@@ -298,7 +298,7 @@ public sealed partial class ImportService
             return refused with { RecycledTempFiles = recycledTemps, Warnings = warnings, UnreadableRegistryEntries = unreadable };
         }
 
-        var expected = RegistryFingerprint.Capture(RegistryDir);
+        var expected = plan.Fingerprint;
         var failed = false;
         for (var i = 0; i < games.Count; i++)
         {
@@ -459,9 +459,13 @@ public sealed partial class ImportService
         {
             existing = MancpnSerializer.ReadFile(game.MancpnPath);
         }
-        catch (Exception ex) when (ex is EoshFormatException or IOException or UnauthorizedAccessException)
+        catch (EoshFormatException)
         {
             existing = null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return (null, ImportRejectionKind.UnreadableMancpn, $"The existing .mancpn cannot be read: {ex.Message}");
         }
 
         if (existing is not null)
@@ -549,7 +553,7 @@ public sealed partial class ImportService
     /// flushed), then re-reads the copies and compares them byte by byte with the originals.
     /// </summary>
     /// <exception cref="BackupFailedException">A copy does not match.</exception>
-    private List<JournalBackupFile> CopyRegistry(string copyDir)
+    private List<JournalBackupFile> CopyRegistry(string copyDir, bool allowMissingOrOversizedRevision = false)
     {
         var sources = Directory.EnumerateFiles(RegistryDir, "*.egi", SearchOption.TopDirectoryOnly)
             .Where(f => string.Equals(Path.GetExtension(f), ".egi", StringComparison.OrdinalIgnoreCase))
@@ -557,19 +561,31 @@ public sealed partial class ImportService
             .Append(RevisionPath)
             .ToList();
         var files = new List<JournalBackupFile>();
+        var copied = new List<(string Source, int Limit)>();
         foreach (var source in sources)
         {
-            var limit = source == RevisionPath ? EoshRegistryReader.MaxRevisionFileSize : EoshRegistryReader.MaxEgiFileSize;
-            var bytes = BoundedFile.ReadAllBytes(source, limit);
+            var isRevision = source == RevisionPath;
+            var limit = isRevision ? EoshRegistryReader.MaxRevisionFileSize : EoshRegistryReader.MaxEgiFileSize;
+            byte[] bytes;
+            try
+            {
+                bytes = BoundedFile.ReadAllBytes(source, limit);
+            }
+            catch (Exception ex) when (isRevision && allowMissingOrOversizedRevision && ex is FileNotFoundException or FileTooLargeException)
+            {
+                continue;
+            }
+
             var name = Path.GetFileName(source);
             DurableFile.WriteNew(Path.Combine(copyDir, name), bytes);
             files.Add(new JournalBackupFile { FileName = name, Length = bytes.Length, Sha256 = BackupStore.Sha256(bytes) });
+            copied.Add((source, limit));
         }
 
-        foreach (var source in sources)
+        foreach (var (source, limit) in copied)
         {
-            var copy = File.ReadAllBytes(Path.Combine(copyDir, Path.GetFileName(source)));
-            var original = File.ReadAllBytes(source);
+            var copy = BoundedFile.ReadAllBytes(Path.Combine(copyDir, Path.GetFileName(source)), limit);
+            var original = BoundedFile.ReadAllBytes(source, limit);
             if (!copy.AsSpan().SequenceEqual(original))
             {
                 throw new BackupFailedException(ImportRefusalKind.BackupFailed, null, $"The backup copy of {Path.GetFileName(source)} does not match the original.");

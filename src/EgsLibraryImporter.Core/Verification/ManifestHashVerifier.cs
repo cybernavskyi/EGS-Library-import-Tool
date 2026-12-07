@@ -99,7 +99,7 @@ public static class ManifestHashVerifier
             try
             {
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
-                var stream = new FileStream(fullPath!, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var stream = new FileStream(fullPath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
                 await using (stream.ConfigureAwait(false))
                 {
                     long sinceReport = 0;

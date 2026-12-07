@@ -752,4 +752,87 @@ public sealed class LibraryScannerTests
         Assert.Equal(ManifestErrorKind.UnsafeFilePath, Assert.Single(game.OtherManifests).ErrorKind);
         Assert.Contains("not allowed", game.Reason, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task LockedMancpn_IsMancpnConflictNotInvalid_AndBlocksImport()
+    {
+        using var fx = new ScanFixture();
+        fx.WriteCatalog(ScanFixture.DefaultCatalogItem);
+        var dir = fx.CreateGame("MyGame", ScanFixture.GameManifest());
+        ScanFixture.WriteMancpn(dir, ScanFixture.Guid1, "other-ns", "other-item", "other-app");
+        var mancpnPath = Path.Combine(dir, ".egstore", ScanFixture.Guid1 + ".mancpn");
+
+        using var locked = new FileStream(mancpnPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var game = Assert.Single((await fx.ScanAsync()).Games);
+
+        Assert.Equal(GameStatus.MancpnConflict, game.Status);
+        Assert.Equal(MancpnState.Unreadable, game.MancpnState);
+        Assert.Null(game.Draft);
+        Assert.DoesNotContain(game.Warnings, w => w.Contains("Recycle Bin", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task MultipleManifests_DefaultPrefersZeroMissingOverSizeMismatch_StrictPrefersFewestProblems()
+    {
+        using var fx = new ScanFixture();
+        fx.WriteCatalog(ScanFixture.DefaultCatalogItem);
+
+        // Manifest A (Guid1, older): 0 missing, 2 size mismatches.
+        var manifestA = ScanFixture.GameManifest();
+        manifestA.BuildVersion = "1.0";
+        var dir = fx.CreateGame("MyGame", manifestA, ScanFixture.Guid1, writeFiles: false);
+        ScanFixture.WriteGameFile(dir, "Game.exe", 99);
+        ScanFixture.WriteGameFile(dir, "Data/pak0.pak", 251);
+        File.SetLastWriteTimeUtc(Path.Combine(dir, ".egstore", ScanFixture.Guid1 + ".manifest"), DateTime.UtcNow.AddDays(-2));
+
+        // Manifest B (Guid2, newer): 1 missing, 0 size mismatches (ProblemCount = 1 < 2).
+        var manifestB = new ManifestBuilder { LaunchExe = "Game.exe", BuildVersion = "2.0" }
+            .WithCatalogIds(ScanFixture.Ns, ScanFixture.Item, ScanFixture.App);
+        manifestB.AddFile("Game.exe", 99);
+        manifestB.AddFile("Data/pak0.pak", 251);
+        manifestB.AddFile("Data/missing.pak", 500);
+        var pathB = ScanFixture.WriteManifest(dir, ScanFixture.Guid2, manifestB.Build());
+        File.SetLastWriteTimeUtc(pathB, DateTime.UtcNow.AddDays(-1));
+
+        var defaultGame = Assert.Single((await fx.ScanAsync()).Games);
+        Assert.Equal(ScanFixture.Guid1, defaultGame.SelectedManifest!.InstallationGuid);
+        Assert.Equal(GameStatus.Ready, defaultGame.Status);
+        Assert.Equal(0, defaultGame.Files!.MissingCount);
+        Assert.Equal(2, defaultGame.Files.SizeMismatchCount);
+        Assert.Contains(
+            defaultGame.Warnings,
+            w => w.Contains("fewest missing files, then fewest size mismatches, then newest manifest", StringComparison.Ordinal));
+
+        var strictGame = Assert.Single((await fx.ScanAsync(new ScanOptions { SizeMismatchBlocksImport = true })).Games);
+        Assert.Equal(ScanFixture.Guid2, strictGame.SelectedManifest!.InstallationGuid);
+        Assert.Equal(GameStatus.IncompleteFiles, strictGame.Status);
+        Assert.Contains(
+            strictGame.Warnings,
+            w => w.Contains("fewest missing + mismatched files, then newest manifest", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("../evil.exe")]
+    [InlineData(@"C:\Windows\System32\cmd.exe")]
+    [InlineData(@"\\server\share\game.exe")]
+    public async Task UnsafeLaunchExe_IsRejectedAsCandidate(string launchExe)
+    {
+        using var fx = new ScanFixture();
+        fx.WriteCatalog(ScanFixture.DefaultCatalogItem);
+        var unsafeManifest = ScanFixture.GameManifest();
+        unsafeManifest.LaunchExe = launchExe;
+        var dir = fx.CreateGame("MyGame", unsafeManifest, ScanFixture.Guid1);
+
+        var solo = Assert.Single((await fx.ScanAsync()).Games);
+        Assert.Equal(GameStatus.UnsupportedManifest, solo.Status);
+        Assert.Null(solo.SelectedManifest);
+        Assert.Null(solo.Draft);
+
+        // When a valid manifest is also present, the valid one is selected and the unsafe one is ignored.
+        var validManifest = ScanFixture.GameManifest();
+        ScanFixture.WriteManifest(dir, ScanFixture.Guid2, validManifest.Build());
+        var withValid = Assert.Single((await fx.ScanAsync()).Games);
+        Assert.Equal(GameStatus.Ready, withValid.Status);
+        Assert.Equal(ScanFixture.Guid2, withValid.SelectedManifest!.InstallationGuid);
+    }
 }

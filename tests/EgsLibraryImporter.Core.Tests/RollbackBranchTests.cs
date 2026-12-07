@@ -421,4 +421,63 @@ public sealed class RollbackBranchTests
         Assert.Equal(RollbackRefusalKind.LauncherRunning, result.Refusal!.Kind);
         Assert.True(File.Exists(Path.Combine(fx.RegistryDir, ScanFixture.Guid2 + ".egi")));
     }
+
+    [Theory]
+    [InlineData("plan-game-junction")]
+    [InlineData("plan-egstore-junction")]
+    [InlineData("apply-egstore-junction")]
+    public async Task MancpnThroughJunction_IsSkippedAndNeverRecycled(string scenario)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows junction test.");
+        var (fx, import, dir, _) = await ImportReplacementAsync();
+        using var owner = fx;
+        var egstore = Path.Combine(dir, ".egstore");
+        var mancpnName = ScanFixture.Guid2 + ".mancpn";
+        var movedDir = Path.Combine(fx.Scan.Root, "moved-target");
+        string realMancpn;
+
+        void SwapToJunction()
+        {
+            if (scenario == "plan-game-junction")
+            {
+                Directory.Move(dir, movedDir);
+                TestJunction.Create(dir, movedDir);
+            }
+            else
+            {
+                Directory.Move(egstore, movedDir);
+                TestJunction.Create(egstore, movedDir);
+            }
+        }
+
+        if (scenario == "plan-game-junction")
+        {
+            realMancpn = Path.Combine(movedDir, ".egstore", mancpnName);
+            SwapToJunction();
+        }
+        else if (scenario == "plan-egstore-junction")
+        {
+            realMancpn = Path.Combine(movedDir, mancpnName);
+            SwapToJunction();
+        }
+        else
+        {
+            realMancpn = Path.Combine(movedDir, mancpnName);
+        }
+
+        var service = fx.CreateService();
+        if (scenario == "apply-egstore-junction")
+        {
+            service.BeforeUndoApply = _ => SwapToJunction();
+        }
+
+        var result = service.Rollback(import.BackupId!);
+
+        Assert.Equal(RollbackOutcome.Completed, result.Outcome);
+        var mancpnAction = Action(result, RollbackActionKind.RecycleMancpn);
+        Assert.Equal(RollbackActionStatus.Skipped, mancpnAction.Status);
+        Assert.Contains("junction or symbolic link", mancpnAction.Reason, StringComparison.Ordinal);
+        Assert.True(File.Exists(realMancpn));
+        Assert.DoesNotContain(fx.RecycleBin.RecycledPaths, p => p.EndsWith(mancpnName, StringComparison.OrdinalIgnoreCase));
+    }
 }

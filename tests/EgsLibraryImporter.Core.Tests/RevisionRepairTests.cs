@@ -132,4 +132,56 @@ public sealed class RevisionRepairTests
         ImportFixture.AssertSameFiles(registry, fx.RegistryFiles());
         Assert.Single(fx.CreateService().FindIncompleteImports());
     }
+
+    [Theory]
+    [InlineData("missing", true)]
+    [InlineData("missing", false)]
+    [InlineData("oversized", true)]
+    [InlineData("oversized", false)]
+    public async Task MissingOrOversizedRevision_RealUndo_RepairsWithoutPreCopyFailure(string kind, bool recovery)
+    {
+        var (fx, id) = await CrashWithZeroedRevisionAsync();
+        using var owner = fx;
+        if (kind == "missing")
+        {
+            File.Delete(fx.Paths.EoshRevisionFilePath);
+        }
+        else
+        {
+            File.WriteAllBytes(fx.Paths.EoshRevisionFilePath, new byte[EoshRegistryReader.MaxRevisionFileSize + 128]);
+        }
+
+        var service = fx.CreateService();
+        var result = recovery ? service.Recover(id) : service.Rollback(id);
+
+        Assert.Equal(RollbackOutcome.Completed, result.Outcome);
+        Assert.True(result.RevisionRepaired);
+        Assert.Equal(new EoshRevision(ScanFixture.RevisionTimestamp, 11), result.RevisionAfter);
+        Assert.NotNull(result.PreRollbackCopyPath);
+        Assert.False(File.Exists(Path.Combine(result.PreRollbackCopyPath!, "registry", EpicPaths.RevisionFileName)));
+        Assert.Equal(11, fx.ReadRevision().Number);
+    }
+
+    [Fact]
+    public async Task ReadableRevisionAtMaxValue_WithPlannedActions_IsRefusedBeforeMutations()
+    {
+        using var fx = new ImportFixture();
+        var dir = fx.CreateFirstGame();
+        var import = await fx.ImportAsync(dir);
+        Assert.Equal(ImportOutcome.Completed, import.Outcome);
+
+        File.WriteAllBytes(fx.Paths.EoshRevisionFilePath, new EoshRevision(ScanFixture.RevisionTimestamp, long.MaxValue).ToRevisionFileBytes());
+        var registryBefore = fx.RegistryFiles();
+
+        var dry = fx.CreateService().Rollback(import.BackupId!, dryRun: true);
+        var result = fx.CreateService().Rollback(import.BackupId!);
+
+        Assert.Equal(RollbackOutcome.Refused, dry.Outcome);
+        Assert.Equal(RollbackRefusalKind.RevisionRepairImpossible, dry.Refusal!.Kind);
+        Assert.Equal(RollbackOutcome.Refused, result.Outcome);
+        Assert.Equal(RollbackRefusalKind.RevisionRepairImpossible, result.Refusal!.Kind);
+        Assert.Null(result.PreRollbackCopyPath);
+        ImportFixture.AssertSameFiles(registryBefore, fx.RegistryFiles());
+        Assert.True(File.Exists(Path.Combine(dir, ".egstore", ScanFixture.Guid1 + ".mancpn")));
+    }
 }

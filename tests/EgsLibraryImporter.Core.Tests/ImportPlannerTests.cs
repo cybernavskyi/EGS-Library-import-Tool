@@ -237,4 +237,30 @@ public sealed class ImportPlannerTests
         Assert.Empty(plan.Games);
         Assert.Empty(plan2.Games);
     }
+
+    [Fact]
+    public async Task RevisionAtOrNearMaxValue_WithoutHeadroom_IsPlanningError()
+    {
+        using var fx = new ImportFixture();
+        var first = fx.CreateFirstGame();
+        var second = fx.CreateSecondGame();
+
+        File.WriteAllBytes(fx.Paths.EoshRevisionFilePath, new EoshRevision(ScanFixture.RevisionTimestamp, long.MaxValue).ToRevisionFileBytes());
+        var scanAtMax = await fx.ScanAsync(first);
+        var exAtMax = Assert.Throws<ImportPlanningException>(() => ImportPlanner.Plan(scanAtMax.Games, scanAtMax.Registry!));
+        Assert.Equal(ImportPlanningErrorKind.RevisionUnavailable, exAtMax.Kind);
+
+        File.WriteAllBytes(fx.Paths.EoshRevisionFilePath, new EoshRevision(ScanFixture.RevisionTimestamp, long.MaxValue - 1).ToRevisionFileBytes());
+        var scanTwo = await fx.ScanAsync(first, second);
+        var exTwo = Assert.Throws<ImportPlanningException>(() => ImportPlanner.Plan(scanTwo.Games, scanTwo.Registry!));
+        Assert.Equal(ImportPlanningErrorKind.RevisionUnavailable, exTwo.Kind);
+
+        var scanOne = await fx.ScanAsync(first);
+        var onePlan = ImportPlanner.Plan(scanOne.Games, scanOne.Registry!);
+        Assert.Equal(long.MaxValue, onePlan.FinalRevision.Number);
+
+        var exRenumber = Assert.Throws<ImportPlanningException>(
+            () => ImportPlanner.Renumber(onePlan.Games, new EoshRevision(ScanFixture.RevisionTimestamp, long.MaxValue)));
+        Assert.Equal(ImportPlanningErrorKind.RevisionUnavailable, exRenumber.Kind);
+    }
 }
