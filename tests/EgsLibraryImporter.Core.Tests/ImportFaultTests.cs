@@ -331,4 +331,36 @@ public sealed class ImportFaultTests
         ImportFixture.AssertSameFiles(ImportFixture.WithRevision(before, 11), fx.RegistryFiles());
         Assert.False(File.Exists(Path.Combine(dir, ".egstore", ScanFixture.Guid1 + ".mancpn")));
     }
+
+    [Fact]
+    public async Task RegistryChangedDuringTempCleanup_StopsBeforeWritingFirstGame()
+    {
+        using var fx = new ImportFixture();
+        var dir = fx.CreateFirstGame();
+        var plan = await fx.PlanAsync(dir);
+        var staleTemp = Path.Combine(fx.RegistryDir, "stale.egi.egsli-tmp");
+        File.WriteAllBytes(staleTemp, [1]);
+        string? foreign = null;
+        fx.RecycleBin.ThrowWhen = path =>
+        {
+            if (path == staleTemp && foreign is null)
+            {
+                foreign = fx.Scan.AddEgi("ABCDEFABCDEFABCDEFABCDEFABCDEF99", Path.Combine(fx.Scan.Root, "other"), ns: "a", item: "b", app: "c");
+            }
+
+            return null;
+        };
+
+        var result = fx.CreateService().Import(plan);
+
+        Assert.Equal(ImportOutcome.Failed, result.Outcome);
+        var game = Assert.Single(result.Games);
+        Assert.Equal(GameImportStatus.NotStarted, game.Status);
+        Assert.Contains("changed during the import", game.Reason, StringComparison.Ordinal);
+        Assert.False(File.Exists(plan.Games[0].EgiPath));
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(dir, ".egstore"), "*.mancpn"));
+        Assert.Equal(9, fx.ReadRevision().Number);
+        Assert.NotNull(foreign);
+        Assert.True(File.Exists(foreign));
+    }
 }

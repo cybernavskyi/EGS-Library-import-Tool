@@ -102,4 +102,21 @@ public sealed class ManifestHashVerifierTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => ManifestHashVerifier.VerifyAsync(dir, manifest, progress, cts.Token));
     }
+
+    [Fact]
+    public async Task FileOpenedWithReadWriteDeleteShare_IsVerifiedSuccessfully()
+    {
+        var (fx, dir, manifest) = CreateGame();
+        using var owner = fx;
+        using var held = new FileStream(
+            Path.Combine(dir, "Data", "a.pak"),
+            FileMode.Open,
+            FileAccess.ReadWrite,
+            FileShare.ReadWrite | FileShare.Delete);
+
+        var result = await ManifestHashVerifier.VerifyAsync(dir, manifest, null, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsValid);
+        Assert.Empty(result.Unreadable);
+    }
 }

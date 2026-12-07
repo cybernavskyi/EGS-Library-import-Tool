@@ -106,6 +106,7 @@ internal static class TextReport
             {
                 MancpnState.Invalid => "Invalid (unreadable; an import moves it to the Recycle Bin and writes a new one)",
                 MancpnState.Foreign => "Foreign (names another catalog item; never overwritten)",
+                MancpnState.Unreadable => "Unreadable (cannot be opened; never overwritten)",
                 _ => game.MancpnState.ToString(),
             });
 

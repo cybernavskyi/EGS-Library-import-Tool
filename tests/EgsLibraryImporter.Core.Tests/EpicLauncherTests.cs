@@ -207,6 +207,88 @@ public sealed class EpicLauncherTests
         }
     }
 
+    [Fact]
+    public async Task LauncherWithUnknownStartTime_IsNotKilledAndReturnsFailed()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only.");
+        using var temp = new TempDirectory();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var launcherName = $"egsli-fake-launcher-{tag}";
+        var helperName = $"egsli-fake-helper-{tag}";
+        var launcherExe = CopyCmd(temp, launcherName);
+        var started = new List<Process>();
+        try
+        {
+            var process = Start(launcherExe, "/c ping -n 120 127.0.0.1 >nul");
+            started.Add(process);
+            await WaitUntil(() => Count(launcherName) == 1, TimeSpan.FromSeconds(10));
+
+            int session;
+            using (var current = Process.GetCurrentProcess())
+            {
+                session = current.SessionId;
+            }
+
+            var launcher = new EpicLauncher(launcherName, helperName)
+            {
+                SnapshotSource = () => [new EpicLauncher.ProcessEntry(process.Id, 4, launcherName, session, StartTime: null)],
+            };
+
+            var result = await launcher.CloseLauncherAsync(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+
+            Assert.Equal(LauncherCloseStatus.Failed, result.Status);
+            Assert.Contains("start time", result.Error, StringComparison.OrdinalIgnoreCase);
+            Assert.Single(result.Remaining);
+            Assert.False(process.HasExited);
+            Assert.Equal(1, Count(launcherName));
+        }
+        finally
+        {
+            KillOwn(started, launcherName, helperName);
+        }
+    }
+
+    [Fact]
+    public async Task TargetWithMismatchedProcessName_IsNotKilled()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only.");
+        using var temp = new TempDirectory();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var launcherName = $"egsli-fake-launcher-{tag}";
+        var otherName = $"egsli-fake-other-{tag}";
+        var otherExe = CopyCmd(temp, otherName);
+        var started = new List<Process>();
+        try
+        {
+            var process = Start(otherExe, "/c ping -n 120 127.0.0.1 >nul");
+            started.Add(process);
+            await WaitUntil(() => Count(otherName) == 1, TimeSpan.FromSeconds(10));
+
+            int session;
+            using (var current = Process.GetCurrentProcess())
+            {
+                session = current.SessionId;
+            }
+
+            var startTime = process.StartTime.ToUniversalTime();
+            var launcher = new EpicLauncher(launcherName, $"egsli-fake-helper-{tag}")
+            {
+                // Snapshot claims this PID belongs to launcherName with the real StartTime, but the live process has otherName.
+                SnapshotSource = () => [new EpicLauncher.ProcessEntry(process.Id, 4, launcherName, session, startTime)],
+            };
+
+            var result = await launcher.CloseLauncherAsync(TimeSpan.Zero, TestContext.Current.CancellationToken);
+
+            Assert.Equal(LauncherCloseStatus.Closed, result.Status);
+            Assert.False(process.HasExited);
+            Assert.Equal(1, Count(otherName));
+        }
+        finally
+        {
+            KillOwn(started, launcherName, otherName);
+        }
+    }
+
     private static string CopyCmd(TempDirectory temp, string name)
     {
         var cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");

@@ -1,3 +1,4 @@
+using System.Globalization;
 using EgsLibraryImporter.Core.Eosh;
 using EgsLibraryImporter.Core.Scanning;
 
@@ -71,6 +72,15 @@ public static class ImportPlanner
                     ImportRejectionKind.ForeignMancpn,
                     $"The existing .mancpn names another catalog item; it is never overwritten: {game.Draft.MancpnPath}"));
             }
+            else if (game.Draft.MancpnState == MancpnState.Unreadable)
+            {
+                rejected.Add(new RejectedGame(
+                    game.Directory,
+                    game.Title,
+                    game.Status,
+                    ImportRejectionKind.UnreadableMancpn,
+                    $"The existing .mancpn cannot be opened; it is never overwritten: {game.Draft.MancpnPath}"));
+            }
             else
             {
                 accepted.Add(game);
@@ -111,6 +121,15 @@ public static class ImportPlanner
             }
 
             drafts.Add((game, replaces));
+        }
+
+        if (drafts.Count > 0 && baseRevision.Number > long.MaxValue - drafts.Count)
+        {
+            throw new ImportPlanningException(
+                ImportPlanningErrorKind.RevisionUnavailable,
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Revision.json number ({baseRevision.Number}) does not have enough headroom for {drafts.Count} game(s)."));
         }
 
         var games = new List<PlannedGame>(drafts.Count);
@@ -164,9 +183,19 @@ public static class ImportPlanner
     /// <summary>Renumbers games consecutively from <paramref name="baseRevision"/> (after some were dropped).</summary>
     internal static IReadOnlyList<PlannedGame> Renumber(IEnumerable<PlannedGame> games, EoshRevision baseRevision)
     {
-        var result = new List<PlannedGame>();
+        var list = games as IReadOnlyCollection<PlannedGame> ?? games.ToList();
+        if (list.Count > 0 && baseRevision.Number > long.MaxValue - list.Count)
+        {
+            throw new ImportPlanningException(
+                ImportPlanningErrorKind.RevisionUnavailable,
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Revision.json number ({baseRevision.Number}) does not have enough headroom for {list.Count} game(s)."));
+        }
+
+        var result = new List<PlannedGame>(list.Count);
         var number = baseRevision;
-        foreach (var game in games)
+        foreach (var game in list)
         {
             number = number.Next();
             result.Add(game with

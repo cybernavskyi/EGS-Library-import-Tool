@@ -181,9 +181,26 @@ public sealed class CatalogReaderTests
         Assert.True((await CatalogReader.LoadAsync(path, TestContext.Current.CancellationToken)).IsAvailable);
     }
 
+    [Fact]
+    public void Load_WithUtf8BomAndWhitespace_DecodesInPlace()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("catcache.bin");
+        var base64 = ToBase64(CatalogJson);
+        var withWhitespace = "  \r\n" + base64[..16] + "\r\n" + base64[16..] + "\t \n";
+        var utf8WithBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(withWhitespace);
+        File.WriteAllBytes(path, utf8WithBom);
+
+        var catalog = CatalogReader.Load(path);
+
+        Assert.True(catalog.IsAvailable);
+        Assert.Equal("SampleGame", catalog.FindByAppId("e8bbb84be35640cda646233152ff3428")?.Title);
+    }
+
     [Theory]
     [InlineData("this is *not* base64 !!!")]
     [InlineData("AAAA====AAAA")]
+    [InlineData("ABC")]
     public void Parse_GarbageInsteadOfBase64_IsUnreadable(string text)
     {
         var catalog = CatalogReader.Parse(text, "test");
@@ -201,5 +218,29 @@ public sealed class CatalogReaderTests
         var catalog = CatalogReader.Parse(ToBase64(content), "test");
 
         Assert.Equal(CatalogState.Unreadable, catalog.State);
+    }
+
+    [Fact]
+    public void Parse_ItemCountAboveLimit_IsUnreadable()
+    {
+        var json = new StringBuilder((CatalogReader.MaxItemCount + 1) * 3 + 2);
+        json.Append('[');
+        for (var i = 0; i <= CatalogReader.MaxItemCount; i++)
+        {
+            if (i > 0)
+            {
+                json.Append(',');
+            }
+
+            json.Append("{}");
+        }
+
+        json.Append(']');
+
+        var catalog = CatalogReader.Parse(ToBase64(json.ToString()), "test");
+
+        Assert.False(catalog.IsAvailable);
+        Assert.Equal(CatalogState.Unreadable, catalog.State);
+        Assert.Contains("more than", catalog.Error, StringComparison.Ordinal);
     }
 }

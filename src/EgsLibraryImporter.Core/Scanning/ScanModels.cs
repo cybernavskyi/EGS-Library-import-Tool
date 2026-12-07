@@ -82,6 +82,12 @@ public enum MancpnState
 
     /// <summary>The file can be read but names another catalog item; it is never touched (<see cref="GameStatus.MancpnConflict"/>).</summary>
     Foreign,
+
+    /// <summary>
+    /// The file exists but could not be opened or read due to an I/O or access error; it is never touched
+    /// (<see cref="GameStatus.MancpnConflict"/>) because it may belong to another catalog item.
+    /// </summary>
+    Unreadable,
 }
 
 public sealed record GameIdentity(string CatalogNamespace, string CatalogItemId, string AppName);

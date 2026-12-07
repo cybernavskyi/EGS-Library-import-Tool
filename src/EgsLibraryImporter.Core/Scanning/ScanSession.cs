@@ -365,9 +365,11 @@ internal sealed class ScanSession
                     "The file name is not a 32-character hexadecimal installation id; this manifest is ignored."));
         }
 
-        // Main manifest: has a launch exe; fewest missing/mismatched files; then newest manifest file.
+        // Main manifest: has a valid launch exe; fewest missing/mismatched files; then newest manifest file.
         var candidates = loaded
-            .Where(l => l.Manifest is not null && !string.IsNullOrWhiteSpace(l.Manifest.LaunchExe))
+            .Where(l => l.Manifest is not null
+                        && !string.IsNullOrWhiteSpace(l.Manifest.LaunchExe)
+                        && GameFilePaths.Validate(l.Manifest.LaunchExe) is null)
             .ToList();
         LoadedManifest? selected = null;
         FileCheckResult? files = null;
@@ -379,8 +381,10 @@ internal sealed class ScanSession
                 evaluated.Add((candidate, CheckFiles(dir, candidate.Manifest!)));
             }
 
-            var best = evaluated
-                .OrderBy(e => e.Check.ProblemCount)
+            var ordered = _options.SizeMismatchBlocksImport
+                ? evaluated.OrderBy(e => e.Check.ProblemCount)
+                : evaluated.OrderBy(e => e.Check.MissingCount).ThenBy(e => e.Check.SizeMismatchCount);
+            var best = ordered
                 .ThenByDescending(e => e.Candidate.File.LastWriteTimeUtc)
                 .ThenBy(e => e.Candidate.Guid, StringComparer.OrdinalIgnoreCase)
                 .First();
@@ -388,9 +392,11 @@ internal sealed class ScanSession
             files = best.Check;
             if (candidates.Count > 1)
             {
+                var order = _options.SizeMismatchBlocksImport
+                    ? "fewest missing + mismatched files, then newest manifest"
+                    : "fewest missing files, then fewest size mismatches, then newest manifest";
                 warnings.Add(
-                    $"{candidates.Count} manifests declare a launch executable; selected {selected.Guid} "
-                    + "(fewest missing files, then newest manifest).");
+                    $"{candidates.Count} manifests declare a launch executable; selected {selected.Guid} ({order}).");
             }
         }
 
@@ -399,7 +405,11 @@ internal sealed class ScanSession
         if (selected is null || files is null)
         {
             string reason;
-            if (loaded.Any(l => l.Manifest is not null))
+            if (loaded.Any(l => l.Manifest is not null && !string.IsNullOrWhiteSpace(l.Manifest.LaunchExe)))
+            {
+                reason = $"None of the {loaded.Count} manifest(s) in .egstore declares a valid launch executable.";
+            }
+            else if (loaded.Any(l => l.Manifest is not null))
             {
                 reason = $"None of the {loaded.Count} manifest(s) in .egstore declares a launch executable.";
             }
@@ -468,6 +478,9 @@ internal sealed class ScanSession
             case MancpnReadKind.Incomplete:
                 mancpnState = MancpnState.Invalid;
                 warnings.Add(".mancpn has empty fields; an import moves it to the Recycle Bin and writes a new one.");
+                break;
+            case MancpnReadKind.IoError:
+                mancpnState = MancpnState.Unreadable;
                 break;
             default:
                 mancpnState = MancpnState.Invalid;
@@ -597,6 +610,12 @@ internal sealed class ScanSession
             status = GameStatus.MancpnConflict;
             statusReason = $"The existing {Path.GetFileName(mancpnPath)} names another catalog item than this game; it is never overwritten. "
                            + "Move it away by hand if it is wrong, then scan again.";
+        }
+        else if (mancpnState == MancpnState.Unreadable)
+        {
+            status = GameStatus.MancpnConflict;
+            statusReason = $"The existing {Path.GetFileName(mancpnPath)} cannot be opened ({mancpnRead.Error}); "
+                           + "it is never overwritten or moved because it may name another catalog item.";
         }
         else if (targetNameProblem is not null)
         {
@@ -815,8 +834,11 @@ internal sealed class ScanSession
         /// <summary>Parsed, but at least one field is empty.</summary>
         Incomplete,
 
-        /// <summary>Not parseable (garbage, zeros, truncated, too large) or not readable.</summary>
-        Unreadable,
+        /// <summary>Not parseable (garbage, zeros, truncated, too large).</summary>
+        Corrupt,
+
+        /// <summary>Could not be opened or read due to an I/O or access error.</summary>
+        IoError,
     }
 
     private sealed record MancpnRead(MancpnReadKind Kind, MancpnData? Data, string? Error);
@@ -835,11 +857,11 @@ internal sealed class ScanSession
         }
         catch (EoshFormatException ex)
         {
-            return new MancpnRead(MancpnReadKind.Unreadable, null, ex.Message);
+            return new MancpnRead(MancpnReadKind.Corrupt, null, ex.Message);
         }
         catch (Exception ex) when (IsAccessError(ex))
         {
-            return new MancpnRead(MancpnReadKind.Unreadable, null, ex.Message);
+            return new MancpnRead(MancpnReadKind.IoError, null, ex.Message);
         }
     }
 
@@ -910,6 +932,7 @@ internal sealed class ScanSession
         {
             MancpnState.Invalid => ".mancpn is invalid",
             MancpnState.Foreign => ".mancpn is incomplete",
+            MancpnState.Unreadable => ".mancpn cannot be opened",
             _ => "no .mancpn",
         };
         var catalogPart = catalog.IsAvailable

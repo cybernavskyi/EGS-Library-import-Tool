@@ -390,6 +390,33 @@ public sealed class ImportPrecheckTests
     }
 
     [Fact]
+    public async Task LockedMancpnAfterScan_RejectsWithUnreadableMancpn_AndNeverRecycles()
+    {
+        using var fx = new ImportFixture();
+        var dir = fx.CreateFirstGame();
+        var plan = await fx.PlanAsync(dir);
+        var mancpnPath = plan.Games[0].MancpnPath;
+        var foreignBytes = MancpnSerializer.Serialize("other-ns", "other-item", "other-app");
+        File.WriteAllBytes(mancpnPath, foreignBytes);
+        var before = fx.RegistryFiles();
+
+        ImportResult result;
+        using (var locked = new FileStream(mancpnPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            result = fx.CreateService().Import(plan);
+        }
+
+        Assert.Equal(ImportOutcome.NothingToImport, result.Outcome);
+        var game = Assert.Single(result.Games);
+        Assert.Equal(GameImportStatus.Rejected, game.Status);
+        Assert.Equal(ImportRejectionKind.UnreadableMancpn, game.RejectionKind);
+        Assert.Equal(foreignBytes, File.ReadAllBytes(mancpnPath));
+        ImportFixture.AssertSameFiles(before, fx.RegistryFiles());
+        Assert.Empty(fx.RecycleBin.Recycled);
+        Assert.False(Directory.Exists(fx.BackupRoot));
+    }
+
+    [Fact]
     public async Task OneGameRejected_OtherIsImported_WithRenumberedRevision()
     {
         using var fx = new ImportFixture();

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -16,10 +17,19 @@ public static class ManifestReader
     public const uint Magic = 0x44BEC00C;
 
     /// <summary>Largest manifest file the reader accepts from disk.</summary>
-    public const int MaxFileSize = 256 * 1024 * 1024;
+    public const int MaxFileSize = 64 * 1024 * 1024;
 
     /// <summary>Largest declared decompressed data size the reader will allocate.</summary>
-    public const int MaxDataSize = 512 * 1024 * 1024;
+    public const int MaxDataSize = 128 * 1024 * 1024;
+
+    /// <summary>Largest number of prerequisite ids accepted in the meta section.</summary>
+    public const int MaxPrereqIds = 1_024;
+
+    /// <summary>Largest number of custom fields accepted in the custom fields section.</summary>
+    public const int MaxCustomFields = 1_024;
+
+    /// <summary>Largest number of file entries accepted in the file manifest list.</summary>
+    public const int MaxFileCount = 500_000;
 
     private const int HeaderSizeWithoutVersion = 37;
     private const int HeaderSizeWithVersion = 41;
@@ -141,12 +151,24 @@ public static class ManifestReader
             throw new ManifestFormatException(ManifestErrorKind.Corrupt, "Manifest data is truncated.");
         }
 
-        var data = compressed
-            ? Inflate(bytes, (int)headerSize, (int)storedSize, (int)dataSizeUncompressed)
-            : bytes.AsSpan((int)headerSize, (int)storedSize).ToArray();
+        byte[] data;
+        int dataOffset;
+        int dataLength;
+        if (compressed)
+        {
+            data = Inflate(bytes, (int)headerSize, (int)storedSize, (int)dataSizeUncompressed);
+            dataOffset = 0;
+            dataLength = data.Length;
+        }
+        else
+        {
+            data = bytes;
+            dataOffset = (int)headerSize;
+            dataLength = (int)storedSize;
+        }
 
         Span<byte> actualSha1 = stackalloc byte[Sha1Length];
-        SHA1.HashData(data, actualSha1);
+        SHA1.HashData(data.AsSpan(dataOffset, dataLength), actualSha1);
         if (!actualSha1.SequenceEqual(expectedSha1))
         {
             throw new ManifestFormatException(
@@ -154,7 +176,7 @@ public static class ManifestReader
                 "Manifest data SHA-1 does not match the header.");
         }
 
-        return ParseData(data, headerVersion);
+        return ParseData(data, dataOffset, dataOffset + dataLength, headerVersion);
     }
 
     private static bool LooksLikeJson(byte[] bytes)
@@ -233,9 +255,9 @@ public static class ManifestReader
         return output.Length == length ? output : output[..length];
     }
 
-    private static BuildManifest ParseData(byte[] data, uint? headerVersion)
+    private static BuildManifest ParseData(byte[] data, int start, int end, uint? headerVersion)
     {
-        var reader = new ManifestDataReader(data, 0, data.Length);
+        var reader = new ManifestDataReader(data, start, end);
 
         // Meta.
         var meta = reader.ReadSection("meta section");
@@ -248,6 +270,13 @@ public static class ManifestReader
         var launchExe = meta.ReadFString("launch exe");
         var launchCommand = meta.ReadFString("launch command");
         var prereqCount = meta.ReadCount("prerequisite id", 4);
+        if (prereqCount > MaxPrereqIds)
+        {
+            throw new ManifestFormatException(
+                ManifestErrorKind.TooLarge,
+                string.Create(CultureInfo.InvariantCulture, $"Manifest prerequisite id count {prereqCount} exceeds the supported limit ({MaxPrereqIds})."));
+        }
+
         var prereqIds = new List<string>(Math.Min(prereqCount, 64));
         for (var i = 0; i < prereqCount; i++)
         {
@@ -266,6 +295,12 @@ public static class ManifestReader
         var fml = reader.ReadSection("file manifest list section");
         fml.ReadByte("file manifest list version");
         var fileCount = fml.ReadCount("file", MinFileEntryBytes);
+        if (fileCount > MaxFileCount)
+        {
+            throw new ManifestFormatException(
+                ManifestErrorKind.TooLarge,
+                string.Create(CultureInfo.InvariantCulture, $"Manifest file count {fileCount} exceeds the supported limit ({MaxFileCount})."));
+        }
 
         var names = new string[fileCount];
         for (var i = 0; i < fileCount; i++)
@@ -340,6 +375,12 @@ public static class ManifestReader
             {
                 custom.ReadByte("custom fields version");
                 var fieldCount = custom.ReadCount("custom field", 8);
+                if (fieldCount > MaxCustomFields)
+                {
+                    throw new ManifestFormatException(
+                        ManifestErrorKind.TooLarge,
+                        string.Create(CultureInfo.InvariantCulture, $"Manifest custom field count {fieldCount} exceeds the supported limit ({MaxCustomFields})."));
+                }
                 var keys = new string[fieldCount];
                 for (var i = 0; i < fieldCount; i++)
                 {

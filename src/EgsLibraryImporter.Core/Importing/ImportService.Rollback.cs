@@ -339,6 +339,13 @@ public sealed partial class ImportService
         warnings.AddRange(repairWarnings);
 
         var anyPlanned = plans.Any(p => p.Actions.Any(a => a.Status == RollbackActionStatus.Planned));
+        if (anyPlanned && snapshot.Revision?.Number == long.MaxValue)
+        {
+            return Refuse(
+                RollbackRefusalKind.RevisionRepairImpossible,
+                "Revision.json cannot be incremented: the current revision number is already the largest possible value.");
+        }
+
         if (dryRun)
         {
             return new RollbackResult
@@ -363,7 +370,7 @@ public sealed partial class ImportService
             Report(progress, new RollbackProgress(RollbackPhase.CopyingRegistry));
             try
             {
-                preCopy = CreatePreChangeCopy(backupId, mode);
+                preCopy = CreatePreChangeCopy(backupId, mode, allowMissingOrOversizedRevision: revisionRepair is not null);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BackupFailedException)
             {
@@ -415,8 +422,20 @@ public sealed partial class ImportService
                     switch (action.Kind)
                     {
                         case RollbackActionKind.RecycleEntry:
-                        case RollbackActionKind.RecycleMancpn:
                         case RollbackActionKind.RecycleTempFile:
+                            _services.RecycleBin.Recycle(action.Path);
+                            break;
+                        case RollbackActionKind.RecycleMancpn:
+                            if (IsMancpnPathReparsePoint(game.Directory, action.Path))
+                            {
+                                done.Add(action with
+                                {
+                                    Status = RollbackActionStatus.Skipped,
+                                    Reason = "The game folder, .egstore, or .mancpn is a junction or symbolic link; the .mancpn is left in place.",
+                                });
+                                continue;
+                            }
+
                             _services.RecycleBin.Recycle(action.Path);
                             break;
                         case RollbackActionKind.RestoreReplacedEntry:
@@ -487,7 +506,7 @@ public sealed partial class ImportService
                 DurableFile.MoveReplace(temp, RevisionPath);
                 revisionAfter = next;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EoshFormatException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EoshFormatException or OverflowException)
             {
                 anyFailure = true;
                 error = "Revision.json could not be updated: " + ex.Message;
@@ -739,7 +758,7 @@ public sealed partial class ImportService
     /// Copies every <c>*.egi</c> and <c>Revision.json</c> into <c>&lt;backup&gt;\pre-rollback-&lt;time&gt;\registry\</c>
     /// (or <c>pre-recovery-</c>), flushed and verified byte by byte. Returns the folder.
     /// </summary>
-    private string CreatePreChangeCopy(string backupId, UndoMode mode)
+    private string CreatePreChangeCopy(string backupId, UndoMode mode, bool allowMissingOrOversizedRevision = false)
     {
         var prefix = mode == UndoMode.Recovery ? "pre-recovery-" : "pre-rollback-";
         var stamp = _services.Time.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
@@ -759,13 +778,30 @@ public sealed partial class ImportService
 
         var registryCopy = Path.Combine(folder, BackupStore.RegistryFolderName);
         DurableFile.CreateNewDirectory(registryCopy);
-        CopyRegistry(registryCopy);
+        CopyRegistry(registryCopy, allowMissingOrOversizedRevision);
         return folder;
+    }
+
+    private static bool IsMancpnPathReparsePoint(string gameDirectory, string mancpnPath)
+    {
+        var egstore = Path.GetDirectoryName(mancpnPath);
+        return NativePath.IsReparsePoint(gameDirectory)
+               || (egstore is not null && NativePath.IsReparsePoint(egstore))
+               || NativePath.IsReparsePoint(mancpnPath);
     }
 
     private static RollbackAction PlanMancpnRemoval(JournalGame game, IReadOnlyList<EgiEntry> remaining)
     {
         var path = game.MancpnPath;
+        if (IsMancpnPathReparsePoint(game.Directory, path))
+        {
+            return new RollbackAction(
+                RollbackActionKind.RecycleMancpn,
+                path,
+                RollbackActionStatus.Skipped,
+                "The game folder, .egstore, or .mancpn is a junction or symbolic link; the .mancpn is left in place.");
+        }
+
         if (!File.Exists(path))
         {
             return new RollbackAction(RollbackActionKind.RecycleMancpn, path, RollbackActionStatus.Skipped, "The .mancpn no longer exists.");

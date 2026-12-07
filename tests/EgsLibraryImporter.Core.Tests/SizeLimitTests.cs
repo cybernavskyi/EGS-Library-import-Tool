@@ -17,8 +17,8 @@ public sealed class SizeLimitTests
         builder.AddFile("a.bin", 10);
         var data = builder.BuildData();
 
-        // Declares 400 MB of data, holds a few hundred bytes; the hash covers the real data.
-        var bytes = builder.Wrap(data, uncompressedSizeOverride: 400u * 1024 * 1024);
+        // Declares MaxDataSize of data, holds a few hundred bytes; the hash covers the real data.
+        var bytes = builder.Wrap(data, uncompressedSizeOverride: (uint)ManifestReader.MaxDataSize);
         var before = GC.GetTotalAllocatedBytes(precise: true);
         var ex = Assert.Throws<ManifestFormatException>(() => ManifestReader.Parse(bytes));
         var allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
@@ -26,6 +26,19 @@ public sealed class SizeLimitTests
         Assert.Equal(ManifestErrorKind.Corrupt, ex.Kind);
         Assert.Contains("shorter than declared", ex.Message, StringComparison.Ordinal);
         Assert.True(allocated < 32L * 1024 * 1024, $"Allocated {allocated} bytes.");
+    }
+
+    [Fact]
+    public void DeclaredDataSizeAboveMaxDataSize_IsTooLarge()
+    {
+        var builder = new ManifestBuilder();
+        builder.AddFile("a.bin", 10);
+        var data = builder.BuildData();
+
+        var bytes = builder.Wrap(data, uncompressedSizeOverride: (uint)ManifestReader.MaxDataSize + 1);
+        var ex = Assert.Throws<ManifestFormatException>(() => ManifestReader.Parse(bytes));
+
+        Assert.Equal(ManifestErrorKind.TooLarge, ex.Kind);
     }
 
     [Fact]
