@@ -29,7 +29,8 @@ public sealed record HistoryGameItem(
 /// <summary>One earlier import (one backup of the launcher's list), newest first in the list.</summary>
 /// <param name="Outcome">The recorded outcome; null when the record cannot be read.</param>
 /// <param name="CanUndo">
-/// The record is readable, the import is not interrupted and at least one of its games is added and not undone.
+/// The record is readable, the import is not interrupted and at least one of its games is added (and not undone) or
+/// failed with partial changes that still need to be undone.
 /// </param>
 /// <param name="LeftoversText">How many old folders were left over and whether they were moved away; null when none.</param>
 public sealed record ImportHistoryItem(
@@ -52,6 +53,9 @@ public sealed record ImportHistoryItem(
     string? Note,
     string Details)
 {
+    /// <summary>Failed games whose partial changes could not be undone during the import and have not been undone since.</summary>
+    public int FailedNeedsUndoCount { get; init; }
+
     /// <summary>
     /// Old folders recorded for games that are still added (not undone) and not moved to the Recycle Bin yet: the
     /// ones a cleanup may move.
@@ -165,7 +169,7 @@ public sealed class ImportHistoryViewModel : ObservableObject
     public bool HasUndoable => _latestUndoable is not null;
 
     public string? LatestUndoableText =>
-        _latestUndoable is { } item ? UiText.LatestUndoableText(item.TimeText, item.AddedNotUndoneCount) : null;
+        _latestUndoable is { } item ? UiText.LatestUndoableText(item.TimeText, item.AddedNotUndoneCount, item.FailedNeedsUndoCount) : null;
 
     public string UndoButtonText => UiText.UndoButton;
 
@@ -351,6 +355,7 @@ public sealed class ImportHistoryViewModel : ObservableObject
         details.AddRange(backup.GameEntries.Select(UiText.DetailHistoryGame));
 
         var addedNotUndone = backup.GameEntries.Count(g => g.Status == JournalGameStatus.Imported && !g.IsUndone);
+        var failedNeedsUndo = backup.GameEntries.Count(g => g.Status == JournalGameStatus.Failed && !g.IsUndone && g.HasRollbackProblems);
         var leftovers = backup.GameEntries.SelectMany(g => g.Leftovers).ToList();
         var cleaned = leftovers.Count(l => l.IsCleanedUp);
         var cleanable = backup.GameEntries
@@ -369,9 +374,9 @@ public sealed class ImportHistoryViewModel : ObservableObject
             backup.Outcome is { } outcome ? UiText.JournalOutcomeText(outcome) : UiText.HistoryUnreadableTitle,
             IsUnreadable: false,
             IsInterrupted: backup.IsIncomplete,
-            CanUndo: !backup.IsIncomplete && addedNotUndone > 0,
+            CanUndo: !backup.IsIncomplete && (addedNotUndone > 0 || failedNeedsUndo > 0),
             games,
-            games.Count == 0 ? null : UiText.HistoryGamesSummary(added, games.Count, undone),
+            games.Count == 0 ? null : UiText.HistoryGamesSummary(added, games.Count, undone, failedNeedsUndo),
             addedNotUndone,
             leftovers.Count,
             cleaned,
@@ -380,6 +385,7 @@ public sealed class ImportHistoryViewModel : ObservableObject
             string.Join(Environment.NewLine, details))
         {
             CleanableLeftoverCount = cleanable,
+            FailedNeedsUndoCount = failedNeedsUndo,
         };
     }
 }

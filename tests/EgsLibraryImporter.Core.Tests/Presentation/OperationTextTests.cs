@@ -20,6 +20,7 @@ public sealed class OperationTextTests
         AssertTexts<GameImportStatus>(UiText.GameImportStatusLabel);
         AssertTexts<ImportOutcome>(UiText.ImportOutcomeTitle);
         AssertTexts<ImportOutcome>(o => UiText.ImportOutcomeText(o, canUndo: true));
+        AssertTexts<ImportOutcome>(o => UiText.ImportOutcomeText(o, canUndo: true, anyImported: false));
         AssertTexts<ImportOutcome>(o => UiText.ImportOutcomeText(o, canUndo: false));
         AssertTexts<ImportPhase>(UiText.ImportPhaseText);
         AssertTexts<ImportStep>(UiText.ImportStepText);
@@ -209,6 +210,29 @@ public sealed class OperationTextTests
         Assert.Contains(UiText.UndoThisImportButton.ToLowerInvariant(), notUndone.ToLowerInvariant(), StringComparison.Ordinal);
         Assert.False(string.IsNullOrWhiteSpace(UiText.GameFailedText(null, fullyUndone: true)));
         Assert.NotEqual(UiText.GameNotStartedText(ImportOutcome.Refused), UiText.GameNotStartedText(ImportOutcome.Failed));
+    }
+
+    [Fact]
+    public void FailedImportWithOnlyPartialChanges_HasAccurateOutcomeAndHistoryTexts()
+    {
+        var withAdded = UiText.ImportOutcomeText(ImportOutcome.Failed, canUndo: true, anyImported: true);
+        var onlyPartial = UiText.ImportOutcomeText(ImportOutcome.Failed, canUndo: true, anyImported: false);
+        var nothingLeft = UiText.ImportOutcomeText(ImportOutcome.Failed, canUndo: false, anyImported: false);
+
+        Assert.NotEqual(withAdded, onlyPartial);
+        Assert.NotEqual(nothingLeft, onlyPartial);
+        Assert.DoesNotContain("Games added before it", onlyPartial, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("no game was added", onlyPartial, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("undo", onlyPartial, StringComparison.OrdinalIgnoreCase);
+
+        var latest = UiText.LatestUndoableText("2026-10-02 12:00", 0, partialChangeCount: 1);
+        Assert.DoesNotContain("0 games", latest, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("partial changes", latest, StringComparison.OrdinalIgnoreCase);
+
+        var summary = UiText.HistoryGamesSummary(0, 1, 0, failedNeedsUndo: 1);
+        Assert.DoesNotContain("0 of", summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("0 games", summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("partial changes", summary, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -27,6 +27,8 @@ public enum ScanState
 /// </summary>
 public sealed class ScanViewModel : ObservableObject
 {
+    private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(100);
+
     private readonly EpicPaths _paths;
     private readonly ScanOptions _options;
     private readonly ScanFoldersViewModel _folders;
@@ -232,15 +234,19 @@ public sealed class ScanViewModel : ObservableObject
         ProgressPath = null;
         State = ScanState.Running;
 
-        var progress = new UiProgress<ScanProgress>(
-            p =>
-            {
-                if (run == _runId && _state == ScanState.Running)
+        var progress = new ThrottledProgress<ScanProgress>(
+            new UiProgress<ScanProgress>(
+                p =>
                 {
-                    ProgressText = UiText.ScanProgressText(p);
-                    ProgressPath = p.CurrentPath;
-                }
-            });
+                    if (run == _runId && _state == ScanState.Running)
+                    {
+                        ProgressText = UiText.ScanProgressText(p);
+                        ProgressPath = p.CurrentPath;
+                    }
+                },
+                _notifications.ReportUnexpected),
+            ProgressInterval,
+            IsImportantProgress);
 
         try
         {
@@ -297,6 +303,10 @@ public sealed class ScanViewModel : ObservableObject
             items.Count(g => !g.CanImport && !g.IsAlreadyRegistered));
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Key phase transitions (entering analysis and its final game) bypass throttling.</summary>
+    internal static bool IsImportantProgress(ScanProgress progress) =>
+        progress.Phase == ScanPhase.Analyzing && (progress.GamesAnalyzed == 0 || progress.GamesAnalyzed + 1 >= progress.GamesFound);
 
     /// <summary>Both lists hold the same folders (compared with <see cref="PathComparison"/>; order does not matter).</summary>
     internal static bool SameFolders(IReadOnlyCollection<string> scanned, IReadOnlyCollection<string> current) =>

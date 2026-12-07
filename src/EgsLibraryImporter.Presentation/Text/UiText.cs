@@ -397,6 +397,11 @@ public static partial class UiText
         _ => status.ToString(),
     };
 
+    public static string StatusLabel(GameStatus status, MancpnState mancpnState) =>
+        status == GameStatus.MancpnConflict && mancpnState == MancpnState.Unreadable
+            ? "Game info can't be read"
+            : StatusLabel(status);
+
     public static string StatusExplanation(GameStatus status) => status switch
     {
         GameStatus.Ready =>
@@ -428,6 +433,13 @@ public static partial class UiText
         _ => status.ToString(),
     };
 
+    public static string StatusExplanation(GameStatus status, MancpnState mancpnState) =>
+        status == GameStatus.MancpnConflict && mancpnState == MancpnState.Unreadable
+            ? "A small file in this folder that names the game couldn't be read: it may be in use by another program "
+              + "or not accessible right now. The program never overwrites or moves it, because it might belong to a "
+              + "different game."
+            : StatusExplanation(status);
+
     public static string StatusAction(GameStatus status) => status switch
     {
         GameStatus.Ready =>
@@ -457,6 +469,12 @@ public static partial class UiText
             "Nothing to do. If the launcher doesn't show the game, restart the launcher.",
         _ => status.ToString(),
     };
+
+    public static string StatusAction(GameStatus status, MancpnState mancpnState) =>
+        status == GameStatus.MancpnConflict && mancpnState == MancpnState.Unreadable
+            ? "Close any program that may be using this file (named in the details below), check that you're allowed "
+              + "to read it, then search again."
+            : StatusAction(status);
 
     public static string FilesSummary(FileCheckResult files)
     {
@@ -525,6 +543,8 @@ public static partial class UiText
     public static string DetailInformationFile => "Game information file (manifest)";
 
     public static string DetailConflictingInfoFile => "Conflicting game info file";
+
+    public static string DetailUnreadableInfoFile => "Unreadable game info file";
 
     public static string DetailRegisteredEntry => "Launcher entry for this folder";
 

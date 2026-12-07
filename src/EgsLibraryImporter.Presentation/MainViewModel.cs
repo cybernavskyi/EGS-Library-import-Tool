@@ -134,7 +134,11 @@ public sealed class MainViewModel : ObservableObject
             }
         };
         Scan.PropertyChanged += OnPartChanged;
-        Scan.SelectionChanged += (_, _) => UpdateImportAvailability();
+        Scan.SelectionChanged += (_, _) =>
+        {
+            UpdateImportAvailability();
+            ImportFlow.CheckPlanIsCurrent();
+        };
         Launcher.PropertyChanged += OnPartChanged;
         InterruptedImports.PropertyChanged += OnPartChanged;
         Folders.FoldersChanged += (_, _) => RescanCommand.RaiseCanExecuteChanged();

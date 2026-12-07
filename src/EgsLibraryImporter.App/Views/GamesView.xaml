@@ -19,7 +19,7 @@
                     <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Directory}" />
                 </StackPanel>
 
-                <controls:StatusBadge HorizontalAlignment="Left" Status="{x:Bind Status}" />
+                <controls:StatusBadge HorizontalAlignment="Left" Status="{x:Bind Status}" MancpnState="{x:Bind MancpnState}" />
 
                 <StackPanel Spacing="2">
                     <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.StatusMeaningLabel}" />
@@ -407,7 +407,7 @@
                                             ToolTipService.ToolTip="{x:Bind Title}" />
                                         <TextBlock Style="{StaticResource PathTextStyle}" Text="{x:Bind Directory}" ToolTipService.ToolTip="{x:Bind Directory}" />
                                     </StackPanel>
-                                    <controls:StatusBadge Grid.Column="2" VerticalAlignment="Center" Status="{x:Bind Status}" />
+                                    <controls:StatusBadge Grid.Column="2" VerticalAlignment="Center" Status="{x:Bind Status}" MancpnState="{x:Bind MancpnState}" />
                                     <TextBlock
                                         Grid.Column="3"
                                         MinWidth="64"

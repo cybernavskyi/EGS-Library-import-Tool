@@ -220,6 +220,9 @@ public sealed record BackupGameInfo
 
     public bool IsUndone => UndoneAt is not null;
 
+    /// <summary>True when a failed import left partial changes of this game that could not be undone automatically.</summary>
+    public bool HasRollbackProblems { get; init; }
+
     /// <summary>Folders of replaced installations that still existed after the import, as recorded in the journal.</summary>
     public IReadOnlyList<BackupLeftoverInfo> Leftovers { get; init; } = [];
 }

@@ -216,6 +216,82 @@ public sealed class HistoryTests
         Assert.True(main.UndoLatestImportCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task FailedImportWithRollbackProblems_CanBeUndone_AndIsPickedAsLatestUndoable()
+    {
+        using var fx = new PresentationFixture();
+        var dir = fx.Import.CreateFirstGame();
+        var plan = await fx.Import.PlanAsync(dir);
+        fx.Import.RecycleBin.FailWhen = path => path.EndsWith(".egi", StringComparison.OrdinalIgnoreCase);
+        var service = fx.Import.CreateService();
+        service.FaultInjection = (step, _) =>
+        {
+            if (step == ImportStep.ReplaceRevision)
+            {
+                throw new IOException("Injected revision failure");
+            }
+        };
+        var result = service.Import(plan);
+        Assert.Equal(ImportOutcome.Failed, result.Outcome);
+        var undone = new List<string>();
+        var history = CreateHistory(fx, undone);
+
+        await history.RefreshAsync();
+
+        var item = Assert.Single(history.Items);
+        Assert.True(item.CanUndo);
+        Assert.Equal(0, item.AddedNotUndoneCount);
+        Assert.Equal(1, item.FailedNeedsUndoCount);
+        Assert.Same(item, history.LatestUndoable);
+        Assert.True(history.HasUndoable);
+        Assert.Equal(UiText.LatestUndoableText(item.TimeText, 0, 1), history.LatestUndoableText);
+        Assert.DoesNotContain("0 games", history.LatestUndoableText!, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(UiText.HistoryGamesSummary(0, 1, 0, 1), item.GamesSummary);
+        Assert.DoesNotContain("0 of", item.GamesSummary!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("0 games", item.GamesSummary!, StringComparison.OrdinalIgnoreCase);
+        Assert.True(history.UndoCommand.CanExecute(item));
+        await history.UndoCommand.ExecuteAsync(item);
+        Assert.Equal(new[] { result.BackupId }, undone);
+
+        // Once the partial changes are actually undone by a rollback, the backup is no longer undoable.
+        fx.Import.RecycleBin.FailWhen = null;
+        Assert.Equal(RollbackOutcome.Completed, fx.Import.CreateService().Rollback(result.BackupId!).Outcome);
+        await history.RefreshAsync();
+
+        var afterUndo = Assert.Single(history.Items);
+        Assert.False(afterUndo.CanUndo);
+        Assert.Equal(0, afterUndo.FailedNeedsUndoCount);
+        Assert.Null(history.LatestUndoable);
+        Assert.False(history.UndoCommand.CanExecute(afterUndo));
+    }
+
+    [Fact]
+    public async Task FailedImportWithoutRollbackProblems_CannotBeUndone()
+    {
+        using var fx = new PresentationFixture();
+        var dir = fx.Import.CreateFirstGame();
+        var plan = await fx.Import.PlanAsync(dir);
+        var service = fx.Import.CreateService();
+        service.FaultInjection = (step, _) =>
+        {
+            if (step == ImportStep.RenameEgi)
+            {
+                throw new IOException("Injected failure");
+            }
+        };
+        var result = service.Import(plan);
+        Assert.Equal(ImportOutcome.Failed, result.Outcome);
+        var history = CreateHistory(fx);
+
+        await history.RefreshAsync();
+
+        var item = Assert.Single(history.Items);
+        Assert.False(item.CanUndo);
+        Assert.Equal(0, item.AddedNotUndoneCount);
+        Assert.Equal(0, item.FailedNeedsUndoCount);
+        Assert.Null(history.LatestUndoable);
+    }
+
     private static ImportHistoryViewModel CreateHistory(PresentationFixture fx, List<string>? undone = null, Func<bool>? canStartUndo = null) => new(
         fx.Dependencies.CreateImportService,
         fx.Import.Time,

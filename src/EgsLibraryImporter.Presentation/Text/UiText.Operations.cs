@@ -227,13 +227,18 @@ public static partial class UiText
     };
 
     /// <param name="canUndo">The import changed something and can be undone (the undo button is offered).</param>
-    public static string ImportOutcomeText(ImportOutcome outcome, bool canUndo) => outcome switch
+    /// <param name="anyImported">At least one game was added before the import stopped.</param>
+    public static string ImportOutcomeText(ImportOutcome outcome, bool canUndo, bool anyImported = true) => outcome switch
     {
         ImportOutcome.Completed =>
             "Every game that could be imported was added to the launcher's list of installed games.",
-        ImportOutcome.Failed when canUndo =>
+        ImportOutcome.Failed when canUndo && anyImported =>
             "A game couldn't be added. The program stopped there and didn't start the games after it. Games added "
             + "before it stay in the launcher. You can undo the whole import with the button below.",
+        ImportOutcome.Failed when canUndo =>
+            "The import stopped because of a problem, and no game was added. Some changes made for the game that "
+            + "failed couldn't be undone automatically, so the launcher's list of installed games may be partly "
+            + "changed. You can undo this import with the button below.",
         ImportOutcome.Failed =>
             "The import stopped because of a problem, and no game was added. What was changed for the game that "
             + "failed was undone, so the launcher's list of installed games is as it was before. The list below says "
@@ -593,9 +598,19 @@ public static partial class UiText
     public static string HistoryInterruptedText =>
         "This import didn't finish. See the message about unfinished imports for what to do.";
 
-    public static string HistoryGamesSummary(int added, int total, int undone) =>
-        $"{FormatCount(added)} of {Count(total, "game", "games")} added"
-        + (undone > 0 ? $", {FormatCount(undone)} undone since" : string.Empty) + ".";
+    public static string HistoryGamesSummary(int added, int total, int undone, int failedNeedsUndo = 0)
+    {
+        if (added == 0)
+        {
+            return failedNeedsUndo > 0
+                ? "No games added; partial changes still need to be undone."
+                : "No games added.";
+        }
+
+        return $"{FormatCount(added)} of {Count(total, "game", "games")} added"
+               + (undone > 0 ? $", {FormatCount(undone)} undone since" : string.Empty)
+               + (failedNeedsUndo > 0 ? "; partial changes still need to be undone." : ".");
+    }
 
     public static string? HistoryLeftoversText(int total, int cleanedUp) =>
         total == 0
@@ -609,8 +624,12 @@ public static partial class UiText
 
     public static string UndoLastImportButton => "Undo last import";
 
-    public static string LatestUndoableText(string timeText, int gameCount) =>
-        $"Last import that can be undone: {timeText} ({Count(gameCount, "game", "games")}).";
+    public static string LatestUndoableText(string timeText, int gameCount, int partialChangeCount = 0) =>
+        gameCount > 0
+            ? partialChangeCount > 0
+                ? $"Last import that can be undone: {timeText} ({Count(gameCount, "game", "games")}, plus partial changes)."
+                : $"Last import that can be undone: {timeText} ({Count(gameCount, "game", "games")})."
+            : $"Last import that can be undone: {timeText} (partial changes left).";
 
     public static Notification HistoryLoadFailed(Exception exception) => new(
         NotificationSeverity.Warning,

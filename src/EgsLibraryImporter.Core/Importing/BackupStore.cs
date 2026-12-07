@@ -236,6 +236,7 @@ internal sealed partial class BackupStore
         InstallationId = game.InstallationId,
         Status = game.Status,
         UndoneAt = game.UndoneAt,
+        HasRollbackProblems = game.RollbackProblems.Count > 0,
         Leftovers = game.Leftovers
             .Select(l => new BackupLeftoverInfo(l.Path, l.FileCount, l.TotalBytes)
             {

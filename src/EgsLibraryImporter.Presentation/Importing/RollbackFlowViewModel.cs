@@ -559,9 +559,10 @@ public sealed class RollbackFlowViewModel : ObservableObject
         GameResults = result.Games.Select(g => ToItem(g, isPlan: false)).ToList();
         RefusalKind = result.Refusal?.Kind;
         RefusalText = result.Refusal is { } refusal ? UiText.RollbackRefusalText(refusal.Kind) : null;
+        var text = UiText.RollbackOutcomeText(result.Outcome);
         SetStatus(
             UiText.RollbackOutcomeTitle(result.Outcome),
-            UiText.RollbackOutcomeText(result.Outcome),
+            RefusalText is { } reason ? UiText.Sentences(text, reason) : text,
             ResultDetails(result),
             UiText.RollbackOutcomeSeverity(result.Outcome));
         State = RollbackFlowState.Finished;
