@@ -37,11 +37,11 @@ public sealed class Eglv2PresentationTests
     // ---------------------------------------------------------------- Game items
 
     [Fact]
-    public void NoLauncherFound_ReadyGameIsShownAsNotImportable()
+    public void LauncherNotFoundGame_IsShownAsNotImportable()
     {
-        var item = new GameItemViewModel(TestGames.Make(GameStatus.Ready), LauncherKind.None);
+        var item = new GameItemViewModel(TestGames.Make(GameStatus.LauncherNotFound), LauncherKind.None);
 
-        Assert.Equal(GameStatus.LauncherListUnavailable, item.Status);
+        Assert.Equal(GameStatus.LauncherNotFound, item.Status);
         Assert.False(item.CanImport);
         Assert.False(item.IsSelected);
         Assert.True(item.IsProblem);
@@ -53,19 +53,14 @@ public sealed class Eglv2PresentationTests
     }
 
     [Theory]
-    [InlineData(GameStatus.ConflictReplaceable)]
     [InlineData(GameStatus.Ready)]
-    public void NoLauncherFound_NoGameIsImportable(GameStatus status)
-    {
-        Assert.False(new GameItemViewModel(TestGames.Make(status), LauncherKind.None).CanImport);
-    }
-
-    [Theory]
     [InlineData(GameStatus.AlreadyRegistered)]
     [InlineData(GameStatus.IncompleteFiles)]
     [InlineData(GameStatus.Unidentified)]
-    public void NoLauncherFound_OtherStatusesStayAsTheyAre(GameStatus status)
+    [InlineData(GameStatus.LauncherNotFound)]
+    public void TheItemShowsTheScansStatus_WithoutItsOwnMapping(GameStatus status)
     {
+        // The scan decides "launcher not found"; the window only shows the status it gets.
         Assert.Equal(status, new GameItemViewModel(TestGames.Make(status), LauncherKind.None).Status);
     }
 
@@ -215,6 +210,8 @@ public sealed class Eglv2PresentationTests
 
         var notice = Assert.Single(main.Scan.Notices, n => n.Title == UiText.Eglv2CatalogNotice(Core.Catalog.CatalogState.NotFound, null, string.Empty).Title);
         Assert.Equal(NotificationSeverity.Info, notice.Severity);
+        // Without the catalog add-ons are not detected at all (not "shown as found on disk").
+        Assert.Contains("add-ons (DLC) aren't detected at all", notice.Message, StringComparison.Ordinal);
         Assert.True(main.CanImport);
     }
 
@@ -245,8 +242,10 @@ public sealed class Eglv2PresentationTests
 
         Assert.Equal(ImportBlocker.RegistryUnavailable, main.ImportBlocker);
         var game = Assert.Single(main.Scan.Games);
-        Assert.Equal(GameStatus.LauncherListUnavailable, game.Status);
-        Assert.Equal(UiText.StatusLabel(GameStatus.LauncherListUnavailable, MancpnState.Missing, LauncherKind.None), game.StatusLabel);
+        Assert.Equal(GameStatus.LauncherNotFound, game.Status);
+        Assert.Equal("Launcher not found", game.StatusLabel);
+        Assert.False(game.CanImport);
+        Assert.True(game.IsProblem);
         Assert.Equal(0, main.Scan.ReadyCount);
         Assert.Equal(0, main.SelectedCount);
     }
@@ -265,9 +264,9 @@ public sealed class Eglv2PresentationTests
         UiText.StatusLabel(GameStatus.LauncherListUnavailable),
         UiText.StatusExplanation(GameStatus.LauncherListUnavailable),
         UiText.StatusAction(GameStatus.LauncherListUnavailable),
-        UiText.StatusLabel(GameStatus.LauncherListUnavailable, MancpnState.Missing, LauncherKind.None),
-        UiText.StatusExplanation(GameStatus.LauncherListUnavailable, MancpnState.Missing, LauncherKind.None),
-        UiText.StatusAction(GameStatus.LauncherListUnavailable, MancpnState.Missing, LauncherKind.None),
+        UiText.StatusLabel(GameStatus.LauncherNotFound),
+        UiText.StatusExplanation(GameStatus.LauncherNotFound),
+        UiText.StatusAction(GameStatus.LauncherNotFound),
         UiText.StatusExplanation(GameStatus.ConflictBlocked, MancpnState.Missing, LauncherKind.Eglv2),
         UiText.StatusAction(GameStatus.ConflictBlocked, MancpnState.Missing, LauncherKind.Eglv2),
         UiText.StatusAction(GameStatus.Ready, MancpnState.Missing, LauncherKind.Eglv2),

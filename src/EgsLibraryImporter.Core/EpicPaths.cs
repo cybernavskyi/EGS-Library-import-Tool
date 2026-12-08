@@ -1,3 +1,5 @@
+using EgsLibraryImporter.Core.Eglv2;
+
 namespace EgsLibraryImporter.Core;
 
 /// <summary>Which Epic Games Launcher the importer works with.</summary>
@@ -49,13 +51,17 @@ public sealed record EpicPaths(string EoshInstalledItemsDir, string CatalogCache
     /// <summary><c>installations.jsonl</c> of the new launcher; null when <see cref="Eglv2DataDir"/> is null.</summary>
     public string? Eglv2InstallationsPath => Eglv2DataDir is null ? null : Path.Combine(Eglv2DataDir, Eglv2InstallationsFileName);
 
+    /// <summary>The new launcher's previous list, kept next to <c>installations.jsonl</c> while it rewrites it.</summary>
+    public string? Eglv2PreviousInstallationsPath => Eglv2InstallationsPath is null ? null : Eglv2InstallationsPath + Eglv2InstallationsReader.PreviousSuffix;
+
     /// <summary>
-    /// The launcher whose data is on disk now: the new launcher when its <c>installations.jsonl</c> exists (it wins even
-    /// when an old EOSH folder is left), otherwise EOSH when its registry folder exists, otherwise none.
+    /// The launcher whose data is on disk now: the new launcher when its data folder exists (it wins even when an old
+    /// EOSH folder is left, and even before it has written its list), otherwise EOSH when its registry folder exists,
+    /// otherwise none.
     /// </summary>
     public LauncherKind DetectLauncher()
     {
-        if (LauncherManifestsDir is not null && Eglv2InstallationsPath is { } list && FileExistsSafe(list))
+        if (LauncherManifestsDir is not null && Eglv2DataDir is { } eglv2 && DirectoryExistsSafe(eglv2))
         {
             return LauncherKind.Eglv2;
         }
@@ -105,18 +111,6 @@ public sealed record EpicPaths(string EoshInstalledItemsDir, string CatalogCache
 
     /// <summary><c>&lt;localAppData&gt;\com.epicgames.eglv2</c>.</summary>
     public static string DefaultEglv2DataDir(string localAppData) => Path.Combine(localAppData, Eglv2FolderName);
-
-    private static bool FileExistsSafe(string path)
-    {
-        try
-        {
-            return File.Exists(path);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
 
     private static bool DirectoryExistsSafe(string path)
     {

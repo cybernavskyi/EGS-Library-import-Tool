@@ -99,6 +99,29 @@ public sealed class Eglv2CleanupTests
     }
 
     [Fact]
+    public async Task OnlyThePreviousList_IsRefused()
+    {
+        var (fx, id, oldDir) = await ImportReplacementThenMoveToEglv2Async();
+        using var owner = fx;
+        File.Move(fx.Scan.InstallationsPath(), fx.Paths.Eglv2PreviousInstallationsPath!);
+
+        AssertRefused(fx, id, oldDir, CleanupRefusalKind.RegistryUnavailable);
+    }
+
+    [Fact]
+    public async Task FolderListedByTheNewLauncher_ReasonNamesTheLaunchersList_NotEosh()
+    {
+        var (fx, id, oldDir) = await ImportReplacementThenMoveToEglv2Async();
+        using var owner = fx;
+        fx.Scan.UseEglv2(Eglv2TestData.Line(OtherId, oldDir, "x", "y", "z"));
+
+        var item = Assert.Single(fx.CreateService().CleanupLeftovers(id).Items);
+
+        Assert.Contains("registered in the launcher's list", item.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("EOSH", item.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task UnreadableWaitingItem_IsRefused()
     {
         var (fx, id, oldDir) = await ImportReplacementThenMoveToEglv2Async();

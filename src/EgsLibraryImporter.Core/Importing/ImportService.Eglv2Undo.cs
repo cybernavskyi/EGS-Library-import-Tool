@@ -56,7 +56,7 @@ public sealed partial class ImportService
         // Whether the launcher took an .item is decided by its list: without a readable list nothing is undone.
         if (CurrentLauncher != LauncherKind.Eglv2)
         {
-            return Refuse(RollbackRefusalKind.RegistryUnavailable, "The new launcher's installations list was not found.");
+            return Refuse(RollbackRefusalKind.RegistryUnavailable, "The new launcher's data folder was not found.");
         }
 
         var snapshot = Eglv2SnapshotReader.Read(_settings.Paths);

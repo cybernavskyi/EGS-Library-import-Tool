@@ -20,15 +20,15 @@ public sealed class GameItemViewModel : ObservableObject
     private bool _isSelected;
 
     /// <param name="launcher">
-    /// The launcher the search found. When none was found, a game the scan calls importable is shown as
-    /// <see cref="GameStatus.LauncherListUnavailable"/> ("launcher not found") and cannot be selected.
+    /// The launcher the search found; it picks launcher-specific texts. The status itself is the scan's (with no
+    /// launcher found the scan gives <see cref="GameStatus.LauncherNotFound"/>).
     /// </param>
     public GameItemViewModel(ScannedGame game, LauncherKind launcher = LauncherKind.Eosh)
     {
         ArgumentNullException.ThrowIfNull(game);
         Game = game;
         Launcher = launcher;
-        Status = launcher == LauncherKind.None && IsImportable(game.Status) ? GameStatus.LauncherListUnavailable : game.Status;
+        Status = game.Status;
         CanImport = IsImportable(Status);
         _isSelected = IsSelectedByDefault(Status);
 

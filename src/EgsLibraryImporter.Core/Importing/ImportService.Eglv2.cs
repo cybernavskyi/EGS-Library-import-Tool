@@ -12,6 +12,9 @@ public sealed partial class ImportService
 {
     private string? ManifestsDir => _settings.Paths.LauncherManifestsDir;
 
+    /// <summary>Test hook: called with the path of the backup copy of <c>installations.jsonl</c> right after it is written.</summary>
+    internal Action<string>? AfterInstallationsCopy { get; set; }
+
     /// <summary>The launcher found now (it may change between operations: the new launcher removes EOSH when it migrates).</summary>
     private LauncherKind CurrentLauncher => _settings.Paths.DetectLauncher();
 
@@ -76,7 +79,7 @@ public sealed partial class ImportService
 
         if (CurrentLauncher != LauncherKind.Eglv2)
         {
-            return Refuse(plan, results, ImportRefusalKind.RegistryChanged, "The new launcher's installations list is no longer found; rescan.", plan.Games);
+            return Refuse(plan, results, ImportRefusalKind.RegistryChanged, "The new launcher's data folder is no longer found; rescan.", plan.Games);
         }
 
         if (RefuseForEarlierImports(plan, results) is { } earlier)
@@ -286,7 +289,7 @@ public sealed partial class ImportService
 
         if (CurrentLauncher != LauncherKind.Eglv2)
         {
-            return "The new launcher's installations list disappeared during the import.";
+            return "The new launcher's data folder disappeared during the import.";
         }
 
         return expected.DescribeDifference(Eglv2Fingerprint.Capture(_settings.Paths), ownItems) is { } difference
@@ -339,7 +342,9 @@ public sealed partial class ImportService
         try
         {
             _backups.WriteJournal(id, journal);
-            journal.BackupFiles = [CopyInstallationsList(_backups.RegistryCopyOf(id), snapshot.Installations)];
+            journal.BackupFiles = snapshot.Installations.FileExists
+                ? [CopyInstallationsList(_backups.RegistryCopyOf(id), snapshot.Installations)]
+                : [];
 
             if (plan.Eglv2Fingerprint!.DescribeDifference(Eglv2Fingerprint.Capture(_settings.Paths)) is { } difference)
             {
@@ -371,7 +376,7 @@ public sealed partial class ImportService
     /// byte with the original. The copied bytes must be the list that was read (<paramref name="read"/>).
     /// </summary>
     /// <exception cref="BackupFailedException">The list changed, or the copy does not match.</exception>
-    private static JournalBackupFile CopyInstallationsList(string copyDir, Eglv2InstallationsSnapshot read)
+    private JournalBackupFile CopyInstallationsList(string copyDir, Eglv2InstallationsSnapshot read)
     {
         var bytes = BoundedFile.ReadAllBytes(read.FilePath, Eglv2InstallationsReader.MaxFileSize);
         var sha = BackupStore.Sha256(bytes);
@@ -382,6 +387,7 @@ public sealed partial class ImportService
 
         var copy = Path.Combine(copyDir, EpicPaths.Eglv2InstallationsFileName);
         DurableFile.WriteNew(copy, bytes);
+        AfterInstallationsCopy?.Invoke(copy);
         var reread = BoundedFile.ReadAllBytes(copy, Eglv2InstallationsReader.MaxFileSize);
         if (!reread.AsSpan().SequenceEqual(bytes))
         {
@@ -520,9 +526,50 @@ public sealed partial class ImportService
 
             step = ImportStep.Verify;
             Begin(step, game.EgiPath);
-            VerifyEglv2(game);
+            if (!File.Exists(game.EgiPath) && LauncherTookItem(game))
+            {
+                // The launcher started and imported the file right after the last check: the game is in the launcher.
+                gameWarnings.Add(LauncherTookItemNote);
+            }
+            else
+            {
+                VerifyEglv2(game);
+            }
+
             Done(step, game.EgiPath);
 
+            RecordImported();
+
+            step = ImportStep.RecordResult;
+            Announce(step, _backups.JournalOf(backupId));
+            Hook(step, _backups.JournalOf(backupId));
+            _backups.WriteJournal(backupId, journal);
+
+            return Imported();
+        }
+        catch (Exception ex) when (IsHandled(ex))
+        {
+            if (progress.EgiCreated && !File.Exists(game.EgiPath) && LauncherTookItem(game))
+            {
+                // Nothing is undone: the launcher has the game, and its .mancpn is needed for it.
+                if (!gameWarnings.Contains(LauncherTookItemNote))
+                {
+                    gameWarnings.Add(LauncherTookItemNote);
+                }
+
+                gameWarnings.Add($"The import of this game was then interrupted ({ex.Message}); it is kept because the launcher already has it.");
+                RecordImported();
+                TryWriteJournal(backupId, journal, warnings);
+                return Imported();
+            }
+
+            Report(reporter, gameProgress with { Phase = ImportPhase.UndoingGame });
+            var (problems, undoWarnings) = UndoGame(backupId, progress, game, []);
+            return Failed(step, ex.Message, problems, undoWarnings);
+        }
+
+        List<string> CreatedFiles()
+        {
             var created = new List<string>();
             if (progress.MancpnCreated)
             {
@@ -530,33 +577,51 @@ public sealed partial class ImportService
             }
 
             created.Add(game.EgiPath);
+            return created;
+        }
+
+        void RecordImported()
+        {
             journalGame.Status = JournalGameStatus.Imported;
             journalGame.Intent = null;
             journalGame.MancpnCreated = progress.MancpnCreated;
-            journalGame.CreatedFiles = created;
-
-            step = ImportStep.RecordResult;
-            Announce(step, _backups.JournalOf(backupId));
-            Hook(step, _backups.JournalOf(backupId));
-            _backups.WriteJournal(backupId, journal);
-
-            return new GameImportResult
-            {
-                Directory = game.Directory,
-                Title = game.Title,
-                InstallationId = game.InstallationId,
-                Status = GameImportStatus.Imported,
-                CreatedFiles = created,
-                BackupId = backupId,
-                Warnings = gameWarnings,
-            };
+            journalGame.CreatedFiles = CreatedFiles();
+            journalGame.Warnings = gameWarnings.ToList();
         }
-        catch (Exception ex) when (IsHandled(ex))
+
+        GameImportResult Imported() => new()
         {
-            Report(reporter, gameProgress with { Phase = ImportPhase.UndoingGame });
-            var (problems, undoWarnings) = UndoGame(backupId, progress, game, []);
-            return Failed(step, ex.Message, problems, undoWarnings);
+            Directory = game.Directory,
+            Title = game.Title,
+            InstallationId = game.InstallationId,
+            Status = GameImportStatus.Imported,
+            CreatedFiles = CreatedFiles(),
+            BackupId = backupId,
+            Warnings = gameWarnings,
+        };
+    }
+
+    private const string LauncherTookItemNote =
+        "The launcher imported this game's launcher file right after it was written (it is gone from the Manifests folder and the game is in the launcher's list); the game is kept as imported.";
+
+    /// <summary>
+    /// The new launcher took the <c>.item</c> of this game: its list (read again now) has a live installation with this
+    /// id, folder and catalog ids.
+    /// </summary>
+    private bool LauncherTookItem(PlannedGame game)
+    {
+        if (_settings.Paths.Eglv2InstallationsPath is not { } path)
+        {
+            return false;
         }
+
+        var list = Eglv2InstallationsReader.Read(path);
+        return list.IsReadable
+               && list.Find(game.InstallationId) is { } live
+               && PathComparison.AreEqual(live.Dir, game.Directory)
+               && Same(live.Namespace, game.Draft.SandboxId)
+               && Same(live.ItemId, game.Draft.ItemId)
+               && Same(live.ArtifactId, game.Draft.ArtifactId);
     }
 
     private static void VerifyEglv2(PlannedGame game)

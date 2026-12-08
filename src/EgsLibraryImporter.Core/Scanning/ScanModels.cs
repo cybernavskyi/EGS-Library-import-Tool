@@ -35,9 +35,10 @@ public sealed record ScanProgress(
 
 /// <summary>
 /// Classification of a found game folder. Declared order is not the priority order; the priority is
-/// UnsupportedManifest, Unidentified, LauncherListUnavailable, AlreadyRegistered, PendingLauncherImport,
+/// UnsupportedManifest, Unidentified, LauncherNotFound, LauncherListUnavailable, AlreadyRegistered, PendingLauncherImport,
 /// IncompleteFiles, MancpnConflict, ConflictBlocked, ConflictReplaceable, NotInLibrary, Ready.
-/// The two launcher-specific statuses only occur with the new launcher (<see cref="LauncherKind.Eglv2"/>).
+/// LauncherListUnavailable and PendingLauncherImport only occur with the new launcher (<see cref="LauncherKind.Eglv2"/>),
+/// LauncherNotFound only when no launcher was found (<see cref="LauncherKind.None"/>).
 /// </summary>
 public enum GameStatus
 {
@@ -67,6 +68,12 @@ public enum GameStatus
     /// whether the game is registered already. Nothing is imported.
     /// </summary>
     LauncherListUnavailable,
+
+    /// <summary>
+    /// Neither the new launcher's data nor the EOSH registry was found (<see cref="LauncherKind.None"/>): there is no
+    /// launcher to register the game with, and it is unknown whether it is registered. Nothing is imported.
+    /// </summary>
+    LauncherNotFound,
 }
 
 public enum IdentitySource

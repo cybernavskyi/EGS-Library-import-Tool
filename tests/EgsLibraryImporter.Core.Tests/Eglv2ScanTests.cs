@@ -207,6 +207,9 @@ public sealed class Eglv2ScanTests
         Assert.Equal(LauncherKind.None, scan.Launcher);
         Assert.False(scan.RegistryAvailable);
         Assert.Null(scan.Eglv2);
+        var game = Assert.Single(scan.Games);
+        Assert.Equal(GameStatus.LauncherNotFound, game.Status);
+        Assert.Contains("no launcher", game.Reason, StringComparison.Ordinal);
         var error = Assert.Throws<ImportPlanningException>(() => ImportPlanner.Plan(scan.Games, scan));
         Assert.Equal(ImportPlanningErrorKind.RegistryUnavailable, error.Kind);
     }
@@ -226,17 +229,22 @@ public sealed class Eglv2ScanTests
     }
 
     [Fact]
-    public async Task GameMissingFromTheOldCatalog_IsReady_WithANote()
+    public async Task GameMissingFromTheAvailableCatalog_IsNotInLibrary_AsWithEosh()
     {
         using var fx = new ImportFixture();
         fx.Scan.UseEglv2();
         var builder = ScanFixture.GameManifest(withCatalogIds: false).WithCatalogIds("ns-new", "item-new", "app-new");
         var dir = fx.Scan.CreateGame("New", builder, ScanFixture.Guid1);
 
-        var game = Assert.Single((await fx.ScanAsync(dir)).Games);
+        var scan = await fx.ScanAsync(dir);
+        var game = Assert.Single(scan.Games);
 
-        Assert.Equal(GameStatus.Ready, game.Status);
-        Assert.Contains(game.Warnings, w => w.Contains("checks ownership", StringComparison.Ordinal));
+        Assert.Equal(LauncherKind.Eglv2, scan.Launcher);
+        Assert.Equal(GameStatus.NotInLibrary, game.Status);
+        Assert.DoesNotContain(game.Warnings, w => w.Contains("checks ownership", StringComparison.Ordinal));
+        var plan = ImportPlanner.Plan(scan.Games, scan);
+        Assert.Empty(plan.Games);
+        Assert.Equal(ImportRejectionKind.StatusNotImportable, Assert.Single(plan.Rejected).Kind);
     }
 
     [Fact]

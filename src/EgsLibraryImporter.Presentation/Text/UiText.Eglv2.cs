@@ -24,16 +24,10 @@ public static partial class UiText
     // ---------------------------------------------------------------- Game statuses
 
     public static string StatusLabel(GameStatus status, MancpnState mancpnState, LauncherKind launcher) =>
-        launcher == LauncherKind.None && status == GameStatus.LauncherListUnavailable
-            ? T("Launcher not found", "Лаунчер не найден", "Лаунчер не знайдено")
-            : StatusLabel(status, mancpnState);
+        StatusLabel(status, mancpnState);
 
     public static string StatusExplanation(GameStatus status, MancpnState mancpnState, LauncherKind launcher) => (launcher, status) switch
     {
-        (LauncherKind.None, GameStatus.LauncherListUnavailable) => T(
-            "Epic Games Launcher's data wasn't found on this computer, so the game can't be added yet.",
-            "На этом компьютере не найдены данные Epic Games Launcher, поэтому добавить игру пока нельзя.",
-            "На цьому комп’ютері не знайдено даних Epic Games Launcher, тому додати гру поки не можна."),
         (LauncherKind.Eglv2, GameStatus.ConflictBlocked) => T(
             "The launcher already lists this game in another folder. The program never replaces entries of the new launcher.",
             "Лаунчер уже числит эту игру в другой папке. Записи нового лаунчера программа не заменяет.",
@@ -43,10 +37,6 @@ public static partial class UiText
 
     public static string StatusAction(GameStatus status, MancpnState mancpnState, LauncherKind launcher) => (launcher, status) switch
     {
-        (LauncherKind.None, GameStatus.LauncherListUnavailable) => T(
-            "Install Epic Games Launcher, start it, sign in, close it and search again.",
-            "Установите Epic Games Launcher, запустите его, войдите в аккаунт, закройте и повторите поиск.",
-            "Встановіть Epic Games Launcher, запустіть його, увійдіть в акаунт, закрийте та повторіть пошук."),
         (LauncherKind.Eglv2, GameStatus.Ready) => T(
             "Keep it checked and click Import. The game appears in the launcher after its next start, without downloading again.",
             "Оставьте галочку и нажмите «Импортировать»: игра появится в лаунчере после его следующего запуска, без повторной загрузки.",
@@ -93,9 +83,9 @@ public static partial class UiText
         NotificationSeverity.Info,
         T("Game names are taken from folders", "Названия игр взяты из папок", "Назви ігор узято з тек"),
         T(
-            "The new Epic Games Launcher doesn't keep the game catalog this program used to read, so names and add-ons are shown as found on disk. Whether a game belongs to your account can't be checked here.",
-            "Новый Epic Games Launcher не хранит каталог игр, который раньше читала программа, поэтому названия и дополнения показаны по данным на диске. Принадлежит ли игра вашему аккаунту, здесь проверить нельзя.",
-            "Новий Epic Games Launcher не зберігає каталог ігор, який раніше читала програма, тому назви й доповнення показано за даними на диску. Чи є гра на вашому акаунті, тут перевірити не можна."),
+            "The new Epic Games Launcher doesn't keep the game catalog this program used to read, so game names are taken from folder names and add-ons (DLC) aren't detected at all. Whether a game belongs to your account can't be checked here.",
+            "Новый Epic Games Launcher не хранит каталог игр, который раньше читала программа, поэтому названия игр взяты из имён папок, а дополнения (DLC) не определяются совсем. Принадлежит ли игра вашему аккаунту, здесь проверить нельзя.",
+            "Новий Epic Games Launcher не зберігає каталог ігор, який раніше читала програма, тому назви ігор узято з назв тек, а доповнення (DLC) не визначаються зовсім. Чи є гра на вашому акаунті, тут перевірити не можна."),
         Lines(new[] { TechnicalLine(T("Catalog file", "Файл каталога", "Файл каталогу"), path), TechnicalLine(DetailReason, error ?? state.ToString()) }));
 
     public static Notification PendingLauncherImportNotice(int count) => new(

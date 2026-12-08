@@ -572,6 +572,7 @@ public static partial class UiText
         GameStatus.AlreadyRegistered => T("Already in launcher", "Уже в лаунчере", "Уже в лаунчері"),
         GameStatus.PendingLauncherImport => T("Waiting for launcher start", "Ждёт запуска лаунчера", "Чекає запуску лаунчера"),
         GameStatus.LauncherListUnavailable => T("Launcher list unreadable", "Список лаунчера не читается", "Список лаунчера не читається"),
+        GameStatus.LauncherNotFound => T("Launcher not found", "Лаунчер не найден", "Лаунчер не знайдено"),
         _ => status.ToString(),
     };
 
@@ -626,6 +627,10 @@ public static partial class UiText
             "The launcher's list of installed games can't be read, so it's unknown whether this game is already there.",
             "Не удаётся прочитать список установленных игр лаунчера, поэтому неизвестно, есть ли там уже эта игра.",
             "Не вдається прочитати список встановлених ігор лаунчера, тож невідомо, чи є там уже ця гра."),
+        GameStatus.LauncherNotFound => T(
+            "Epic Games Launcher's data wasn't found on this computer, so the game can't be added yet.",
+            "На этом компьютере не найдены данные Epic Games Launcher, поэтому добавить игру пока нельзя.",
+            "На цьому комп’ютері не знайдено даних Epic Games Launcher, тому додати гру поки не можна."),
         _ => status.ToString(),
     };
 
@@ -680,6 +685,10 @@ public static partial class UiText
             "Start Epic Games Launcher once, close it and search again. The note at the top tells more.",
             "Запустите Epic Games Launcher, закройте его и повторите поиск. Подробнее — в сообщении вверху.",
             "Запустіть Epic Games Launcher, закрийте його й повторіть пошук. Докладніше — у повідомленні вгорі."),
+        GameStatus.LauncherNotFound => T(
+            "Install Epic Games Launcher, start it, sign in, close it and search again.",
+            "Установите Epic Games Launcher, запустите его, войдите в аккаунт, закройте и повторите поиск.",
+            "Встановіть Epic Games Launcher, запустіть його, увійдіть в акаунт, закрийте та повторіть пошук."),
         _ => status.ToString(),
     };
 

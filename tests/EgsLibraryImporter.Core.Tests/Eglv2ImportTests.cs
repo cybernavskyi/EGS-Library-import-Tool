@@ -375,7 +375,8 @@ public sealed class Eglv2ImportTests
     {
         using var fx = new ImportFixture();
         var (import, _) = await ImportFirstAsync(fx);
-        File.Move(fx.Scan.InstallationsPath(), fx.Scan.InstallationsPath() + ".away");
+        var eglv2Dir = Path.GetDirectoryName(fx.Scan.InstallationsPath())!;
+        Directory.Move(eglv2Dir, eglv2Dir + ".away");
 
         var result = fx.CreateService().Rollback(import.BackupId!);
 

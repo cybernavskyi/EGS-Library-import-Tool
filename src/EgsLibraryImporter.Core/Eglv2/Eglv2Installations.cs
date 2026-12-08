@@ -69,7 +69,15 @@ public static class Eglv2InstallationsReader
     /// <summary>Largest list that is read (real lists are a few KB).</summary>
     public const int MaxFileSize = 16 * 1024 * 1024;
 
-    /// <summary>Reads the list. Never throws for file problems: they are reported in <see cref="Eglv2InstallationsSnapshot.Error"/>.</summary>
+    /// <summary>Suffix of the previous list the launcher keeps while it rewrites <c>installations.jsonl</c>.</summary>
+    public const string PreviousSuffix = ".prev";
+
+    /// <summary>
+    /// Reads the list. Never throws for file problems: they are reported in <see cref="Eglv2InstallationsSnapshot.Error"/>.
+    /// When the list is missing but its folder exists, the list is empty (a launcher that has no games yet), unless the
+    /// previous list <c>installations.jsonl.prev</c> exists: then the launcher stopped while rewriting it, and the list
+    /// counts as unreadable.
+    /// </summary>
     public static Eglv2InstallationsSnapshot Read(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
@@ -81,7 +89,23 @@ public static class Eglv2InstallationsReader
             var info = new FileInfo(path);
             if (!info.Exists)
             {
-                return new Eglv2InstallationsSnapshot { FilePath = path, Error = "The new launcher's installations list was not found." };
+                if (!Directory.Exists(Path.GetDirectoryName(path)))
+                {
+                    return new Eglv2InstallationsSnapshot { FilePath = path, Error = "The new launcher's installations list was not found." };
+                }
+
+                if (File.Exists(path + PreviousSuffix))
+                {
+                    return new Eglv2InstallationsSnapshot
+                    {
+                        FilePath = path,
+                        Error = "The new launcher's installations list is missing while its previous copy (installations.jsonl.prev) exists; "
+                                + "the launcher may have stopped while rewriting it.",
+                    };
+                }
+
+                // A launcher that has not registered any game yet.
+                return new Eglv2InstallationsSnapshot { FilePath = path };
             }
 
             length = info.Length;

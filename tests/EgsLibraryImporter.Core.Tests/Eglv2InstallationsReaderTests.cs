@@ -194,11 +194,39 @@ public sealed class Eglv2InstallationsReaderTests
     }
 
     [Fact]
-    public void Read_MissingFile_IsUnreadable_NotThrown()
+    public void Read_MissingFile_WithoutPreviousCopy_IsAnEmptyReadableList()
     {
+        // A fresh launcher folder that has not written its list yet: nothing is installed through it.
         using var temp = new TempDirectory();
 
         var snapshot = Eglv2InstallationsReader.Read(temp.Combine("installations.jsonl"));
+
+        Assert.True(snapshot.IsReadable);
+        Assert.False(snapshot.FileExists);
+        Assert.Empty(snapshot.Installations);
+        Assert.Null(snapshot.Sha256);
+    }
+
+    [Fact]
+    public void Read_MissingFile_WithOnlyThePreviousCopy_IsUnreadable_NotThrown()
+    {
+        // The launcher may have stopped between moving the list to .prev and writing the new one.
+        using var temp = new TempDirectory();
+        File.WriteAllBytes(temp.Combine("installations.jsonl.prev"), Eglv2TestData.ListBytes());
+
+        var snapshot = Eglv2InstallationsReader.Read(temp.Combine("installations.jsonl"));
+
+        Assert.False(snapshot.IsReadable);
+        Assert.False(snapshot.FileExists);
+        Assert.Contains("installations.jsonl.prev", snapshot.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Read_MissingFolder_IsUnreadable_NotThrown()
+    {
+        using var temp = new TempDirectory();
+
+        var snapshot = Eglv2InstallationsReader.Read(Path.Combine(temp.Combine("no-launcher"), "installations.jsonl"));
 
         Assert.False(snapshot.IsReadable);
         Assert.False(snapshot.FileExists);

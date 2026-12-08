@@ -423,7 +423,11 @@ public sealed partial class ImportService
                     || IsInside(registered, form)
                     || IsInside(form, registered))
                 {
-                    return Refuse(CleanupRefusalKind.OverlapsRegisteredInstall, $"The folder overlaps a folder registered in EOSH: {registered}");
+                    return Refuse(
+                        CleanupRefusalKind.OverlapsRegisteredInstall,
+                        CurrentLauncher == LauncherKind.Eglv2
+                            ? $"The folder overlaps a folder registered in the launcher's list (or named by a launcher file waiting in Manifests): {registered}"
+                            : $"The folder overlaps a folder registered in EOSH: {registered}");
                 }
             }
         }

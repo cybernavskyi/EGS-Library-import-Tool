@@ -101,7 +101,7 @@ internal sealed class ScanSession
         {
             _cancellationToken.ThrowIfCancellationRequested();
             Report(ScanPhase.Analyzing, dir);
-            games.Add(Analyze(dir, catalog, registry, eglv2));
+            games.Add(Analyze(dir, catalog, registry, eglv2, launcher));
             _gamesAnalyzed++;
         }
 
@@ -389,7 +389,7 @@ internal sealed class ScanSession
             .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private ScannedGame Analyze(string dir, GameCatalog catalog, EoshRegistrySnapshot registry, Eglv2Snapshot? eglv2)
+    private ScannedGame Analyze(string dir, GameCatalog catalog, EoshRegistrySnapshot registry, Eglv2Snapshot? eglv2, LauncherKind launcher)
     {
         var warnings = new List<string>();
         var egstore = Path.Combine(dir, EgstoreFolderName);
@@ -656,6 +656,11 @@ internal sealed class ScanSession
             statusReason = $"The identified catalog ids have an unsupported format ({identity.CatalogNamespace} / {identity.CatalogItemId} / {identity.AppName}); "
                            + "only 1-64 characters of A-Z, a-z, 0-9, '_', '.' and '-' are accepted.";
         }
+        else if (launcher == LauncherKind.None)
+        {
+            status = GameStatus.LauncherNotFound;
+            statusReason = "Neither the new launcher's installations list nor the EOSH registry was found, so there is no launcher to register the game with.";
+        }
         else if (eglv2 is { IsReadable: false })
         {
             status = GameStatus.LauncherListUnavailable;
@@ -734,13 +739,6 @@ internal sealed class ScanSession
                            + (first.DirExists ? "folder exists" : "folder missing")
                            + (conflicts.Count > 1 ? string.Create(CultureInfo.InvariantCulture, $", and {conflicts.Count - 1} more entr(ies)") : string.Empty)
                            + "); " + (conflicts.Count > 1 ? "those entries" : "that entry") + " can be replaced.";
-        }
-        else if (catalog.IsAvailable && catalogItem is null && eglv2 is not null)
-        {
-            // The old launcher's catalog may be stale with the new launcher, which checks ownership itself on import.
-            status = GameStatus.Ready;
-            statusReason = "Ready to import.";
-            warnings.Add($"App '{usableIdentity.AppName}' is not in the local catalog cache (it may be outdated with the new launcher); the launcher checks ownership itself when it imports the game.");
         }
         else if (catalog.IsAvailable && catalogItem is null)
         {
