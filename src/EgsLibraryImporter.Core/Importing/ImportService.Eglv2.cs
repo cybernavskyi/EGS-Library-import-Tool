@@ -435,6 +435,20 @@ public sealed partial class ImportService
             };
         }
 
+        // Our .item is gone from the Manifests folder and the launcher's list cannot be read: whether the launcher took
+        // the game is unknown, so nothing is undone (its .mancpn may be needed by the launcher). The game is recorded as
+        // failed with a problem left to undo: a rollback decides by the launcher's list once it can be read.
+        GameImportResult UnknownWhetherTaken(ImportStep failedStep, string? listError, string? interruption = null)
+        {
+            var name = Path.GetFileName(game.EgiPath);
+            var error = $"{name} disappeared from the Manifests folder right after it was written, and the launcher's list cannot be read now ({listError}); "
+                        + "it is unknown whether the launcher imported this game."
+                        + (interruption is null ? string.Empty : $" The import was also interrupted: {interruption}");
+            var problem = "Nothing of this game was undone and its .mancpn is left in place, because the launcher may already have the game. "
+                          + "Roll back this backup once the launcher's list can be read: a game the launcher lists is kept, otherwise its files are moved to the Recycle Bin.";
+            return Failed(failedStep, error, [problem]);
+        }
+
         var gameWarnings = new List<string>();
         var ignored = ownItems.Append(Path.GetFileName(game.EgiPath)).ToList();
 
@@ -526,10 +540,20 @@ public sealed partial class ImportService
 
             step = ImportStep.Verify;
             Begin(step, game.EgiPath);
-            if (!File.Exists(game.EgiPath) && LauncherTookItem(game))
+            if (!File.Exists(game.EgiPath))
             {
-                // The launcher started and imported the file right after the last check: the game is in the launcher.
-                gameWarnings.Add(LauncherTookItemNote);
+                switch (LauncherTookItemOrUnknown(game, out var listError))
+                {
+                    case true:
+                        // The launcher started and imported the file right after the last check: the game is in the launcher.
+                        gameWarnings.Add(LauncherTookItemNote);
+                        break;
+                    case null:
+                        return UnknownWhetherTaken(step, listError);
+                    default:
+                        VerifyEglv2(game);
+                        break;
+                }
             }
             else
             {
@@ -549,7 +573,18 @@ public sealed partial class ImportService
         }
         catch (Exception ex) when (IsHandled(ex))
         {
-            if (progress.EgiCreated && !File.Exists(game.EgiPath) && LauncherTookItem(game))
+            bool? took = null;
+            string? listError = null;
+            if (progress.EgiCreated && !File.Exists(game.EgiPath))
+            {
+                took = LauncherTookItemOrUnknown(game, out listError);
+                if (took is null)
+                {
+                    return UnknownWhetherTaken(step, listError, ex.Message);
+                }
+            }
+
+            if (took == true)
             {
                 // Nothing is undone: the launcher has the game, and its .mancpn is needed for it.
                 if (!gameWarnings.Contains(LauncherTookItemNote))
@@ -608,16 +643,28 @@ public sealed partial class ImportService
     /// The new launcher took the <c>.item</c> of this game: its list (read again now) has a live installation with this
     /// id, folder and catalog ids.
     /// </summary>
-    private bool LauncherTookItem(PlannedGame game)
+    private bool LauncherTookItem(PlannedGame game) => LauncherTookItemOrUnknown(game, out _) == true;
+
+    /// <summary>
+    /// As <see cref="LauncherTookItem"/>, but null when the launcher's list cannot be read now: then it is unknown
+    /// whether the launcher took the <c>.item</c>, and <paramref name="error"/> says why.
+    /// </summary>
+    private bool? LauncherTookItemOrUnknown(PlannedGame game, out string? error)
     {
+        error = null;
         if (_settings.Paths.Eglv2InstallationsPath is not { } path)
         {
             return false;
         }
 
         var list = Eglv2InstallationsReader.Read(path);
-        return list.IsReadable
-               && list.Find(game.InstallationId) is { } live
+        if (!list.IsReadable)
+        {
+            error = list.Error ?? "The new launcher's list cannot be read.";
+            return null;
+        }
+
+        return list.Find(game.InstallationId) is { } live
                && PathComparison.AreEqual(live.Dir, game.Directory)
                && Same(live.Namespace, game.Draft.SandboxId)
                && Same(live.ItemId, game.Draft.ItemId)

@@ -320,6 +320,77 @@ public sealed class Eglv2RecoveryTests
         Assert.False(File.Exists(MancpnPath(dir, ScanFixture.Guid1)));
     }
 
+    /// <summary>
+    /// The launcher takes the <c>.item</c> at Verify, and its list cannot be read then (only <c>.prev</c> is on disk):
+    /// whether it has the game is unknown, so nothing is undone and the <c>.mancpn</c> stays. A later rollback decides by
+    /// the list once it can be read: a listed game is kept; an unlisted one gets its <c>.mancpn</c> moved to the Recycle Bin.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ItemGoneAtVerify_AndTheListCannotBeRead_NothingIsUndone_TheRollbackDecidesLater(bool launcherListsTheGame)
+    {
+        using var fx = new ImportFixture();
+        Eglv2ImportTests.UseEglv2WithForeignGame(fx);
+        var dir = fx.CreateFirstGame();
+        var plan = await Eglv2ImportTests.PlanAsync(fx, dir);
+        var list = fx.Scan.InstallationsPath();
+        var previous = fx.Paths.Eglv2PreviousInstallationsPath!;
+        var service = fx.CreateService();
+        service.FaultInjection = (step, _) =>
+        {
+            if (step == ImportStep.Verify)
+            {
+                if (launcherListsTheGame)
+                {
+                    Eglv2ImportTests.LauncherTakes(fx, ScanFixture.Guid1, dir);
+                }
+                else
+                {
+                    File.Move(ItemPath(fx, ScanFixture.Guid1), Path.Combine(fx.Scan.Root, "moved.item"));
+                }
+
+                File.Move(list, previous); // the launcher is rewriting its list
+            }
+        };
+
+        var result = service.Import(plan);
+
+        Assert.Equal(ImportOutcome.Failed, result.Outcome);
+        var game = Assert.Single(result.Games);
+        Assert.Equal(GameImportStatus.Failed, game.Status);
+        Assert.Equal(ImportStep.Verify, game.FailedStep);
+        Assert.Contains("unknown whether the launcher imported this game", game.Reason, StringComparison.Ordinal);
+        Assert.Contains("installations.jsonl.prev", game.Reason, StringComparison.Ordinal);
+        Assert.Contains(game.RollbackProblems, p => p.Contains("Nothing of this game was undone", StringComparison.Ordinal));
+        Assert.True(File.Exists(MancpnPath(dir, ScanFixture.Guid1)));
+        Assert.Empty(fx.RecycleBin.Recycled);
+        var journalGame = Assert.Single(fx.ReadJournal(result.BackupId!).Games);
+        Assert.Equal(JournalGameStatus.Failed, journalGame.Status);
+        Assert.NotEmpty(journalGame.RollbackProblems);
+        Assert.Null(journalGame.UndoneAt);
+
+        // While the list still cannot be read, a rollback is refused and changes nothing.
+        Assert.Equal(RollbackRefusalKind.RegistryUnavailable, fx.CreateService().Rollback(result.BackupId!).Refusal!.Kind);
+        Assert.True(File.Exists(MancpnPath(dir, ScanFixture.Guid1)));
+
+        // The launcher finished writing its list: the rollback decides by it.
+        File.Move(previous, list);
+        var rollback = fx.CreateService().Rollback(result.BackupId!);
+        if (launcherListsTheGame)
+        {
+            Assert.Equal(RollbackRefusalKind.AlreadyInLauncher, rollback.Refusal!.Kind);
+            Assert.True(File.Exists(MancpnPath(dir, ScanFixture.Guid1)));
+            Assert.Empty(fx.RecycleBin.Recycled);
+        }
+        else
+        {
+            Assert.Equal(RollbackOutcome.Completed, rollback.Outcome);
+            Assert.False(File.Exists(MancpnPath(dir, ScanFixture.Guid1)));
+            Assert.Equal(MancpnPath(dir, ScanFixture.Guid1), Assert.Single(fx.RecycleBin.RecycledPaths));
+        }
+    }
+
     // ---------------------------------------------------------------- Backup refusals
 
     [Fact]
@@ -585,6 +656,19 @@ public sealed class Eglv2RecoveryTests
         Assert.True(File.Exists(mancpn));
         Assert.NotEqual("{broken", File.ReadAllText(mancpn));
         Assert.True(File.Exists(ItemPath(fx, ScanFixture.Guid1)));
+
+        // The undo removes what the import wrote (the .item and our .mancpn); the old unreadable one stays in the Recycle Bin.
+        var rollback = fx.CreateService().Rollback(result.BackupId!);
+
+        Assert.Equal(RollbackOutcome.Completed, rollback.Outcome);
+        var actions = Assert.Single(rollback.Games).Actions;
+        Assert.Contains(actions, a => a.Kind == RollbackActionKind.RecycleEntry && a.Status == RollbackActionStatus.Done);
+        Assert.Contains(actions, a => a.Kind == RollbackActionKind.RecycleMancpn && a.Status == RollbackActionStatus.Done);
+        Assert.False(File.Exists(ItemPath(fx, ScanFixture.Guid1)));
+        Assert.False(File.Exists(mancpn));
+        Assert.Equal(new[] { mancpn, ItemPath(fx, ScanFixture.Guid1), mancpn }, fx.RecycleBin.RecycledPaths, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("{broken", File.ReadAllText(fx.RecycleBin.Recycled[0].HeldAt));
+        Assert.NotEqual("{broken", File.ReadAllText(fx.RecycleBin.Recycled[2].HeldAt));
     }
 
     // ---------------------------------------------------------------- An EOSH import interrupted before the move to the new launcher

@@ -146,15 +146,6 @@ public sealed partial class ImportService
             plans.Add(new GameUndoPlan(game, actions, true));
         }
 
-        if (taken.Count > 0 && !plans.Any(p => p.Undoes))
-        {
-            var message = $"The launcher already imported {string.Join(", ", taken.Select(t => t.Title ?? t.Directory))}; the program does not undo that. Removing the game in the launcher would delete its files.";
-            return Refuse(RollbackRefusalKind.AlreadyInLauncher, message) with
-            {
-                Refusal = new RollbackRefusal(RollbackRefusalKind.AlreadyInLauncher, message) { GamesInLauncher = taken },
-            };
-        }
-
         // .mancpn and temporary .mancpn files, judged against the launcher's list and the .item files that remain.
         foreach (var (game, actions, undoes, _) in plans)
         {
@@ -173,6 +164,18 @@ public sealed partial class ImportService
             {
                 AddTempAction(actions, game.MancpnPath + DurableFile.TempSuffix, bytes => MancpnMatches(MancpnSerializer.Parse(bytes), game));
             }
+        }
+
+        // The launcher took some games and nothing of the others is left to undo: refused, not "completed" with no action.
+        var anyPlanned = plans.Any(p => p.Actions.Any(a => a.Status == RollbackActionStatus.Planned));
+        if (taken.Count > 0 && !anyPlanned)
+        {
+            var message = $"The launcher already imported {string.Join(", ", taken.Select(t => t.Title ?? t.Directory))}; the program does not undo that. Removing the game in the launcher would delete its files."
+                          + (plans.Any(p => p.Undoes) ? " Nothing else of this import is left to undo." : string.Empty);
+            return Refuse(RollbackRefusalKind.AlreadyInLauncher, message) with
+            {
+                Refusal = new RollbackRefusal(RollbackRefusalKind.AlreadyInLauncher, message) { GamesInLauncher = taken },
+            };
         }
 
         var unreadable = snapshot.PendingItems
@@ -196,7 +199,6 @@ public sealed partial class ImportService
             };
         }
 
-        var anyPlanned = plans.Any(p => p.Actions.Any(a => a.Status == RollbackActionStatus.Planned));
         var reports = new UndoReports(progress, plans);
         if (anyPlanned)
         {

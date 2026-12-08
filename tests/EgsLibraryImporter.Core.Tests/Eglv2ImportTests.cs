@@ -319,6 +319,39 @@ public sealed class Eglv2ImportTests
     }
 
     [Fact]
+    public async Task Rollback_OneGameTaken_TheOtherHasNothingLeftToUndo_IsRefused_NotCompletedEmpty()
+    {
+        using var fx = new ImportFixture();
+        UseEglv2WithForeignGame(fx);
+        var first = fx.CreateFirstGame();
+        var second = fx.CreateSecondGame();
+        var import = fx.CreateService().Import(await PlanAsync(fx, first, second));
+        Assert.Equal(ImportOutcome.Completed, import.Outcome);
+        LauncherTakes(fx, ScanFixture.Guid2, second, "ns-two", "item-two", "app-two");
+
+        // The files of the first game are gone already (removed by hand): nothing of it is left to undo.
+        File.Move(ItemPath(fx, ScanFixture.Guid1), Path.Combine(fx.Scan.Root, "moved.item"));
+        File.Move(MancpnPath(first, ScanFixture.Guid1), Path.Combine(fx.Scan.Root, "moved.mancpn"));
+
+        var dry = fx.CreateService().Rollback(import.BackupId!, dryRun: true);
+        var result = fx.CreateService().Rollback(import.BackupId!);
+
+        foreach (var r in new[] { dry, result })
+        {
+            Assert.Equal(RollbackOutcome.Refused, r.Outcome);
+            Assert.Equal(RollbackRefusalKind.AlreadyInLauncher, r.Refusal!.Kind);
+            Assert.Equal(second, Assert.Single(r.Refusal.GamesInLauncher).Directory);
+            Assert.Contains("Nothing else of this import is left to undo", r.Refusal.Message, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(fx.RecycleBin.Recycled);
+        Assert.True(File.Exists(MancpnPath(second, ScanFixture.Guid2)));
+        var journal = fx.ReadJournal(import.BackupId!);
+        Assert.Empty(journal.Rollbacks);
+        Assert.All(journal.Games, g => Assert.Null(g.UndoneAt));
+    }
+
+    [Fact]
     public async Task Rollback_ItemGoneButNotInTheList_SkipsItAndRecyclesTheMancpn()
     {
         using var fx = new ImportFixture();

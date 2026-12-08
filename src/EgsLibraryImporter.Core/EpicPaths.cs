@@ -55,18 +55,22 @@ public sealed record EpicPaths(string EoshInstalledItemsDir, string CatalogCache
     public string? Eglv2PreviousInstallationsPath => Eglv2InstallationsPath is null ? null : Eglv2InstallationsPath + Eglv2InstallationsReader.PreviousSuffix;
 
     /// <summary>
-    /// The launcher whose data is on disk now: the new launcher when its data folder exists (it wins even when an old
-    /// EOSH folder is left, and even before it has written its list), otherwise EOSH when its registry folder exists,
-    /// otherwise none.
+    /// The launcher whose data is on disk now. The new launcher when its data folder exists and either holds its list
+    /// (<c>installations.jsonl</c> or its previous copy <c>.prev</c>) or no EOSH registry folder exists: it wins over an
+    /// old EOSH folder left behind, and a fresh data folder without a list counts only when there is no EOSH. A data
+    /// folder left without a list next to a working EOSH is a leftover, not the new launcher. Otherwise EOSH when its
+    /// registry folder exists, otherwise none.
     /// </summary>
     public LauncherKind DetectLauncher()
     {
-        if (LauncherManifestsDir is not null && Eglv2DataDir is { } eglv2 && DirectoryExistsSafe(eglv2))
+        var eosh = DirectoryExistsSafe(EoshInstalledItemsDir);
+        if (LauncherManifestsDir is not null && Eglv2DataDir is { } eglv2 && DirectoryExistsSafe(eglv2)
+            && (FileExistsSafe(Eglv2InstallationsPath) || FileExistsSafe(Eglv2PreviousInstallationsPath) || !eosh))
         {
             return LauncherKind.Eglv2;
         }
 
-        return DirectoryExistsSafe(EoshInstalledItemsDir) ? LauncherKind.Eosh : LauncherKind.None;
+        return eosh ? LauncherKind.Eosh : LauncherKind.None;
     }
 
     /// <summary>
@@ -111,6 +115,23 @@ public sealed record EpicPaths(string EoshInstalledItemsDir, string CatalogCache
 
     /// <summary><c>&lt;localAppData&gt;\com.epicgames.eglv2</c>.</summary>
     public static string DefaultEglv2DataDir(string localAppData) => Path.Combine(localAppData, Eglv2FolderName);
+
+    private static bool FileExistsSafe(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            return File.Exists(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     private static bool DirectoryExistsSafe(string path)
     {

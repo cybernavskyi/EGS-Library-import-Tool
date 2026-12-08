@@ -120,8 +120,8 @@ public sealed class RealDataTests
 
     /// <summary>
     /// The <c>.item</c> for the new launcher carries the manifest's build size as <c>InstallSize</c> (what the launcher
-    /// itself wrote for these games). The game folders are only read; the Epic data root is an empty temp folder, so
-    /// the real launcher state is not involved.
+    /// itself wrote for these games). The game folders are only read; the Epic data root is a temp folder holding only an
+    /// empty data folder of the new launcher, so the real launcher state is not involved.
     /// </summary>
     [Fact]
     public async Task Manifests_ItemInstallSizeIsTheBuildSize()
@@ -130,6 +130,11 @@ public sealed class RealDataTests
         Assert.SkipWhen(expected.Manifests.Count == 0, "No manifest expectations in the local file.");
         using var temp = new TestSupport.TempDirectory();
         var paths = EpicPaths.FromEpicDataRoot(temp.Path);
+
+        // An empty new launcher's data folder in the temp root: without any launcher data every game is
+        // "launcher not found" and has no draft to check.
+        Directory.CreateDirectory(paths.Eglv2DataDir!);
+        Assert.Equal(LauncherKind.Eglv2, paths.DetectLauncher());
         var changed = new List<string>();
         var checkedCount = 0;
         foreach (var m in expected.Manifests)

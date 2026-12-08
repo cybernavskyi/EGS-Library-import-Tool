@@ -21,11 +21,21 @@ public sealed class EpicPathsTests
     }
 
     [Fact]
-    public void FreshNewLauncherFolder_WithoutAList_IsTheNewLauncher_NotEosh()
+    public void NewLauncherFolderWithoutAnyList_NextToAnEoshRegistry_IsALeftover_EoshIsUsed()
     {
         using var temp = new TempDirectory();
         var paths = PathsIn(temp);
         Directory.CreateDirectory(paths.EoshInstalledItemsDir);
+        Directory.CreateDirectory(paths.Eglv2DataDir!);
+
+        Assert.Equal(LauncherKind.Eosh, paths.DetectLauncher());
+    }
+
+    [Fact]
+    public void FreshNewLauncherFolder_WithoutAList_AndWithoutEosh_IsTheNewLauncher_WithAnEmptyList()
+    {
+        using var temp = new TempDirectory();
+        var paths = PathsIn(temp);
         Directory.CreateDirectory(paths.Eglv2DataDir!);
 
         Assert.Equal(LauncherKind.Eglv2, paths.DetectLauncher());
