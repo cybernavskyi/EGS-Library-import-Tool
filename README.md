@@ -9,6 +9,8 @@ Adds games that are already on your disk to the Epic Games Launcher, so the laun
 [![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4)](https://github.com/cybernavskyi/EGS-Library-import-Tool/releases/latest)
 [![Interface: EN, RU, UK](https://img.shields.io/badge/interface-EN%20%C2%B7%20RU%20%C2%B7%20UK-informational)](#interface-language)
 
+![EGS Library Importer window: found games with their statuses](docs/images/app-en.png)
+
 ## Why you may need it
 
 The game files are still on your disk, but the launcher has forgotten them. This happens:

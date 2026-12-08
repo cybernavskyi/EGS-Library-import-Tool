@@ -9,6 +9,8 @@
 [![Платформа: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4)](https://github.com/cybernavskyi/EGS-Library-import-Tool/releases/latest)
 [![Інтерфейс: EN, RU, UK](https://img.shields.io/badge/interface-EN%20%C2%B7%20RU%20%C2%B7%20UK-informational)](#мова-інтерфейсу)
 
+![Вікно EGS Library Importer: знайдені ігри та їхні статуси](docs/images/app-uk.png)
+
 ## Коли це потрібно
 
 Файли ігор на диску лишилися, але лаунчер про них забув. Так буває:
