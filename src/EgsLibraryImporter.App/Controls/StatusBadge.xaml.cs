@@ -1,23 +1,29 @@
 using EgsLibraryImporter.Core.Scanning;
 using EgsLibraryImporter.Presentation.Text;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace EgsLibraryImporter.App.Controls;
 
-/// <summary>A game's status as a small coloured label: ready, replaces an old entry, already in the launcher, or a problem.</summary>
+/// <summary>
+/// A game's status indicator: sharp 6x6 semantic dot + label. Compact (borderless) in list rows; 1px bordered
+/// mono tag in the inspector header when <see cref="IsCompact"/> is false.
+/// </summary>
 public sealed partial class StatusBadge : UserControl
 {
     private GameStatus _status;
     private MancpnState _mancpnState;
+    private bool _isCompact = true;
 
     public StatusBadge()
     {
         InitializeComponent();
+        ActualThemeChanged += (_, _) => Apply();
         Apply();
     }
 
-    /// <summary>Set by a binding; containers of a list are reused, so every change is applied again.</summary>
     public GameStatus Status
     {
         get => _status;
@@ -28,7 +34,6 @@ public sealed partial class StatusBadge : UserControl
         }
     }
 
-    /// <summary>Distinguishes a locked/unreadable game-name file from a foreign one when <see cref="Status"/> is <see cref="GameStatus.MancpnConflict"/>.</summary>
     public MancpnState MancpnState
     {
         get => _mancpnState;
@@ -39,19 +44,53 @@ public sealed partial class StatusBadge : UserControl
         }
     }
 
+    public bool IsCompact
+    {
+        get => _isCompact;
+        set
+        {
+            _isCompact = value;
+            Apply();
+        }
+    }
+
     private void Apply()
     {
-        Label.Text = UiText.StatusLabel(_status, _mancpnState);
+        var label = UiText.StatusLabel(_status, _mancpnState);
+        Label.Text = _isCompact ? label : label.ToUpperInvariant();
         AutomationProperties.SetName(this, UiText.StatusBadgeName(_status, _mancpnState));
         ToolTipService.SetToolTip(this, UiText.StatusExplanation(_status, _mancpnState));
 
-        var ready = Ui.IsReadyStatus(_status);
-        var replace = Ui.IsReplaceStatus(_status);
-        var registered = Ui.IsRegisteredStatus(_status);
-        var problem = Ui.IsProblemStatus(_status);
-        ReadyBack.Visibility = ReadyIcon.Visibility = Ui.Show(ready);
-        ReplaceBack.Visibility = ReplaceIcon.Visibility = Ui.Show(replace);
-        RegisteredBack.Visibility = RegisteredIcon.Visibility = Ui.Show(registered);
-        ProblemBack.Visibility = ProblemIcon.Visibility = Ui.Show(problem);
+        var dotKey = Ui.IsReadyStatus(_status) ? "HcOkBrush"
+            : Ui.IsReplaceStatus(_status) ? "HcWarnBrush"
+            : Ui.IsRegisteredStatus(_status) ? "HcMutedBrush"
+            : "HcRedBrush";
+
+        var dotBrush = ResolveBrush(dotKey);
+        Dot.Fill = dotBrush;
+
+        if (_isCompact)
+        {
+            Frame.BorderThickness = new Thickness(0);
+            Frame.BorderBrush = null;
+            Frame.Padding = new Thickness(0);
+            Label.FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
+            Label.FontSize = 12;
+            Label.CharacterSpacing = 0;
+            Label.Foreground = ResolveBrush(Ui.IsRegisteredStatus(_status) ? "HcMutedBrush" : "HcInkBrush");
+        }
+        else
+        {
+            Frame.BorderThickness = new Thickness(1);
+            Frame.BorderBrush = dotBrush;
+            Frame.Padding = new Thickness(8, 3, 8, 3);
+            Label.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+            Label.FontSize = 11;
+            Label.CharacterSpacing = 30;
+            Label.Foreground = ResolveBrush("HcInkBrush");
+        }
     }
+
+    private Brush? ResolveBrush(string key) =>
+        Application.Current.Resources.TryGetValue(key, out var value) ? value as Brush : null;
 }

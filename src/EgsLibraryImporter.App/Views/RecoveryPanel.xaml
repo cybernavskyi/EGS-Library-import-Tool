@@ -10,77 +10,85 @@
 
     <UserControl.Resources>
         <DataTemplate x:Key="RecoveryGameTemplate" x:DataType="recovery:RecoveryGameItem">
-            <StackPanel Margin="0,4" Spacing="2">
-                <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind Title}" />
-                <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Summary}" />
-                <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
-                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RollbackActionTemplate}" ItemsSource="{x:Bind Actions}" />
-                <controls:TechnicalDetails Header="{x:Bind text:UiText.GameTechnicalDetailsHeader}" Text="{x:Bind Details}" />
-            </StackPanel>
+            <Border Padding="12,8" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                <StackPanel Spacing="3">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Summary}" />
+                    <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
+                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RollbackActionTemplate}" ItemsSource="{x:Bind Actions}" />
+                    <controls:TechnicalDetails Header="{x:Bind text:UiText.GameTechnicalDetailsHeader}" Text="{x:Bind Details}" />
+                </StackPanel>
+            </Border>
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- Recovering an import that did not finish: check, confirmation, the recovery and its result. -->
-    <StackPanel Spacing="12">
-        <InfoBar
-            Style="{StaticResource PanelInfoBarStyle}"
+    <StackPanel Spacing="16">
+        <controls:OperationStatusHeader
+            Kicker="{x:Bind text:UiText.OpKickerRecovery}"
             Title="{x:Bind Flow.StatusTitle, Mode=OneWay}"
             Message="{x:Bind Flow.StatusText, Mode=OneWay}"
-            Severity="{x:Bind local:Ui.Severity(Flow.StatusSeverity), Mode=OneWay}" />
+            Severity="{x:Bind Flow.StatusSeverity, Mode=OneWay}" />
 
-        <ProgressBar AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" IsIndeterminate="{x:Bind Flow.IsChecking, Mode=OneWay}" Visibility="{x:Bind Flow.IsChecking, Mode=OneWay}" />
+        <ProgressBar Height="2" AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" IsIndeterminate="{x:Bind Flow.IsChecking, Mode=OneWay}" Visibility="{x:Bind Flow.IsChecking, Mode=OneWay}" />
 
-        <!-- ============================================================ Confirmation -->
-        <StackPanel Spacing="12" Visibility="{x:Bind Flow.IsConfirming, Mode=OneWay}">
-            <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.ShowCount(Flow.PlannedGames.Count), Mode=OneWay}">
-                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.WhatWillBeDoneLabel}" />
-                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RecoveryGameTemplate}" ItemsSource="{x:Bind Flow.PlannedGames, Mode=OneWay}" />
+        <StackPanel Spacing="14" Visibility="{x:Bind Flow.IsConfirming, Mode=OneWay}">
+            <StackPanel Spacing="6" Visibility="{x:Bind local:Ui.ShowCount(Flow.PlannedGames.Count), Mode=OneWay}">
+                <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.WhatWillBeDoneLabel}" />
+                <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RecoveryGameTemplate}" ItemsSource="{x:Bind Flow.PlannedGames, Mode=OneWay}" />
+                </Border>
             </StackPanel>
 
-            <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToDo), Mode=OneWay}">
-                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.ConfirmNotesLabel}" />
-                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind Flow.ConfirmationNotes, Mode=OneWay}" />
-            </StackPanel>
+            <Border Style="{StaticResource HcCalloutStyle}" Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToDo), Mode=OneWay}">
+                <StackPanel Spacing="6">
+                    <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.ConfirmNotesLabel}" />
+                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind Flow.ConfirmationNotes, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
 
-            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource ReasonTextStyle}" Text="{x:Bind Flow.ConfirmUnavailableReason, Mode=OneWay}" />
+            <TextBlock
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="{x:Bind text:UiText.NothingChangedUntilConfirmNote}"
+                Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToDo), Mode=OneWay}" />
+            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource ReasonTextStyle}" Foreground="{ThemeResource HcRedTextBrush}" Text="{x:Bind Flow.ConfirmUnavailableReason, Mode=OneWay}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button
+                    Style="{StaticResource HcPrimaryButtonStyle}"
                     Command="{x:Bind Flow.ConfirmCommand}"
                     Content="{x:Bind Flow.ConfirmButtonText}"
-                    Style="{StaticResource AccentButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind text:UiText.ConfirmRecoveryTip}"
                     Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToDo), Mode=OneWay}" />
                 <Button
+                    Style="{StaticResource HcSubtleButtonStyle}"
                     Command="{x:Bind Flow.CancelCommand}"
                     Content="{x:Bind Flow.CancelButtonText}"
                     ToolTipService.ToolTip="{x:Bind text:UiText.CancelOperationTip}" />
             </StackPanel>
         </StackPanel>
 
-        <!-- ============================================================ Progress -->
-        <StackPanel Spacing="6" Visibility="{x:Bind Flow.IsRunning, Mode=OneWay}">
-            <ProgressBar AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" Maximum="1" Value="{x:Bind Flow.ProgressFraction, Mode=OneWay}" />
+        <StackPanel Spacing="8" Visibility="{x:Bind Flow.IsRunning, Mode=OneWay}">
+            <ProgressBar Height="3" AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" Maximum="1" Value="{x:Bind Flow.ProgressFraction, Mode=OneWay}" />
             <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Flow.ProgressText, Mode=OneWay}" />
             <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.ProgressNote, Mode=OneWay}" />
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <FontIcon FontSize="12" Glyph="&#xE72E;" />
-                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.CannotStopNote}" />
-            </StackPanel>
+            <TextBlock Style="{StaticResource HcMonoStyle}" Text="{x:Bind text:UiText.CannotStopNote}" />
         </StackPanel>
 
-        <!-- ============================================================ Result -->
-        <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.ShowCount(Flow.GameResults.Count), Mode=OneWay}">
-            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.WhatHappenedLabel}" />
-            <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RecoveryGameTemplate}" ItemsSource="{x:Bind Flow.GameResults, Mode=OneWay}" />
+        <StackPanel Spacing="6" Visibility="{x:Bind local:Ui.ShowCount(Flow.GameResults.Count), Mode=OneWay}">
+            <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.WhatHappenedLabel}" />
+            <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource RecoveryGameTemplate}" ItemsSource="{x:Bind Flow.GameResults, Mode=OneWay}" />
+            </Border>
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="8">
             <Button
+                Style="{StaticResource HcSecondaryButtonStyle}"
                 Command="{x:Bind Flow.CheckAgainCommand}"
                 Content="{x:Bind Flow.CheckAgainButtonText}"
                 ToolTipService.ToolTip="{x:Bind text:UiText.CheckAgainTip}"
                 Visibility="{x:Bind local:Ui.ShowEither(Flow.IsRefused, Flow.HasNothingToDo), Mode=OneWay}" />
             <Button
+                Style="{StaticResource HcDarkButtonStyle}"
                 Command="{x:Bind Flow.CloseCommand}"
                 Content="{x:Bind Flow.CloseButtonText}"
                 ToolTipService.ToolTip="{x:Bind text:UiText.ClosePanelTip}"

@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using EgsLibraryImporter.Presentation;
+using EgsLibraryImporter.Presentation.Folders;
 using EgsLibraryImporter.Presentation.Infrastructure;
+using EgsLibraryImporter.Presentation.Text;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,9 +12,10 @@ using Microsoft.UI.Xaml.Media;
 namespace EgsLibraryImporter.App.Views;
 
 /// <summary>
-/// The window's content: header, banners, the two sections, the operation panel and the status line. Its code only
-/// sizes the banners and the panel for the window, shows the "can't close yet" message, tells the games section when
-/// the operation panel is open and keeps the keyboard focus in the panel while an operation needs the user.
+/// The window's content: header (navigation tabs, launcher indicator, language menu), banners, the two sections, the
+/// operation panel and the status line. Its code only sizes the banners and the panel for the window, shows the "can't
+/// close yet" message, tells the games section when the operation panel is open and keeps the keyboard focus in the
+/// panel while an operation needs the user.
 /// </summary>
 public sealed partial class MainView : UserControl
 {
@@ -24,13 +27,48 @@ public sealed partial class MainView : UserControl
         Close,
     }
 
+    /// <summary>
+    /// Minimum height reserved outside <see cref="BannersScroll"/>: integrated title bar (44 px), status footer
+    /// (28 px), and the active section's minimum usable height (364 px: 49 px toolbar, 85 px narrow filter bar,
+    /// 175 px list + narrow details split keeping one full 54 px game row above the 120 px details pane, and 55 px
+    /// bottom action bar).
+    /// </summary>
+    private const double ReservedChromeAndSectionHeight = 436;
+    private const double MinBannersHeight = 72;
+
+    private readonly List<Action> _unsubscribers = [];
+    private long _panelVisibilityToken;
+    private bool _historySelected;
+    private bool _isInitialized;
+
     public MainView()
+        : this(showHistory: false, selectedGameDirectory: null)
+    {
+    }
+
+    public MainView(bool showHistory, string? selectedGameDirectory)
     {
         ViewModel = AppShell.Main;
         InitializeComponent();
 
-        OperationPanelHost.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => UpdatePanelOpen());
+        _historySelected = showHistory;
+        GamesNavButton.IsChecked = !_historySelected;
+        HistoryNavButton.IsChecked = _historySelected;
+        ApplySectionVisibility();
+        UpdateLanguageMenuState();
+        _isInitialized = true;
+
+        if (!string.IsNullOrEmpty(selectedGameDirectory))
+        {
+            GamesSection.SelectGameByDirectory(selectedGameDirectory);
+        }
+
+        _panelVisibilityToken = OperationPanelHost.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => UpdatePanelOpen());
         UpdatePanelOpen();
+
+        PropertyChangedEventHandler foldersHandler = OnFoldersChanged;
+        ViewModel.Folders.PropertyChanged += foldersHandler;
+        _unsubscribers.Add(() => ViewModel.Folders.PropertyChanged -= foldersHandler);
 
         var import = ViewModel.ImportFlow;
         Watch(import, import.CloseCommand, () =>
@@ -55,22 +93,121 @@ public sealed partial class MainView : UserControl
             check.IsRunning ? PanelFocus.Panel
             : check.IsCompleted || check.IsCancelled || check.IsFailed ? PanelFocus.Close
             : PanelFocus.None);
+
+        Unloaded += OnUnloaded;
     }
 
     public MainViewModel ViewModel { get; }
 
+    public UIElement DragRegion => TitleBarDragRegion;
+
+    public bool IsHistorySelected => _historySelected;
+
+    public string? SelectedGameDirectory => GamesSection.SelectedGameDirectory;
+
     /// <summary>Shows or hides the message that the window can't be closed while an operation changes files.</summary>
-    public void ShowCloseBlocked(bool show) => CloseBlockedBar.IsOpen = show;
+    public void ShowCloseBlocked(bool show) => CloseBlockedBar.Visibility = Ui.Show(show);
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        // Unsubscribe all ViewModel handlers on language rebuild so previous MainView instances are collected (B4).
+        Unloaded -= OnUnloaded;
+        if (_panelVisibilityToken != 0)
+        {
+            OperationPanelHost.UnregisterPropertyChangedCallback(VisibilityProperty, _panelVisibilityToken);
+            _panelVisibilityToken = 0;
+        }
+
+        foreach (var unsubscribe in _unsubscribers)
+        {
+            unsubscribe();
+        }
+
+        _unsubscribers.Clear();
+    }
+
+    private void OnFoldersChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ScanFoldersViewModel.SavedLanguage) or nameof(ScanFoldersViewModel.IsAutoLanguage))
+        {
+            UpdateLanguageMenuState();
+        }
+    }
+
+    private void OnDismissCloseBlockedClick(object sender, RoutedEventArgs e) => ShowCloseBlocked(false);
+
+    private void OnGamesTabChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        _historySelected = false;
+        ApplySectionVisibility();
+    }
+
+    private void OnHistoryTabChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        _historySelected = true;
+        ApplySectionVisibility();
+    }
+
+    private void ApplySectionVisibility()
+    {
+        GamesSection.Visibility = Ui.Hide(_historySelected);
+        HistorySection.Visibility = Ui.Show(_historySelected);
+    }
+
+    private void OnLangAutoClick(object sender, RoutedEventArgs e) => TriggerLanguageSwitch(null);
+
+    private void OnLangRuClick(object sender, RoutedEventArgs e) => TriggerLanguageSwitch(AppLanguage.Ru);
+
+    private void OnLangUkClick(object sender, RoutedEventArgs e) => TriggerLanguageSwitch(AppLanguage.Uk);
+
+    private void OnLangEnClick(object sender, RoutedEventArgs e) => TriggerLanguageSwitch(AppLanguage.En);
+
+    private static async void TriggerLanguageSwitch(AppLanguage? explicitLanguage)
+    {
+        try
+        {
+            if (AppShell.SwitchLanguageAsync is { } switcher)
+            {
+                await switcher(explicitLanguage);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppShell.Main?.Notifications.ReportUnexpected(ex);
+        }
+    }
+
+    private void UpdateLanguageMenuState()
+    {
+        var isAuto = ViewModel.Folders.IsAutoLanguage;
+        var current = UiText.CurrentLanguage;
+        LanguageMenuButton.Content = UiText.LanguageMenuButtonText(isAuto, current);
+        LangAutoItem.IsChecked = isAuto;
+        LangRuItem.IsChecked = !isAuto && current == AppLanguage.Ru;
+        LangUkItem.IsChecked = !isAuto && current == AppLanguage.Uk;
+        LangEnItem.IsChecked = !isAuto && current == AppLanguage.En;
+    }
 
     /// <summary>
-    /// The banners take at most a quarter of the height (they scroll), so that the sections keep most of it; the
-    /// operation panel stands to the right and takes at most two fifths of the width.
+    /// Sizes the banner scroll cap by reserving a fixed minimum height for the window chrome and active section
+    /// (so a single blocker banner fits without scrolling at 760×620 while keeping filters, a game row and the
+    /// bottom bar in sight); sizes the operation panel to the right and hides the title-bar version on narrow widths.
     /// </summary>
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        // In a short window the banners get less, so that the list of games stays in sight.
-        BannersScroll.MaxHeight = Math.Max(80, e.NewSize.Height * (e.NewSize.Height < 760 ? 0.18 : 0.25));
-        OperationPanelHost.Width = Math.Clamp((e.NewSize.Width - 32) * 0.4, 290, 460);
+        BannersScroll.MaxHeight = Math.Max(MinBannersHeight, e.NewSize.Height - ReservedChromeAndSectionHeight);
+        OperationPanelHost.Width = Math.Clamp(e.NewSize.Width * 0.36, 320, 440);
+        TitleVersionText.Visibility = Ui.Show(e.NewSize.Width >= 920);
     }
 
     private void UpdatePanelOpen() => GamesSection.OperationPanelOpen = OperationPanelHost.Visibility == Visibility.Visible;
@@ -82,13 +219,15 @@ public sealed partial class MainView : UserControl
     /// </summary>
     private void Watch(INotifyPropertyChanged flow, ICommand close, Func<PanelFocus> target)
     {
-        flow.PropertyChanged += (_, e) =>
+        PropertyChangedEventHandler handler = (_, e) =>
         {
             if (e.PropertyName == nameof(OperationFlowViewModel.IsActive))
             {
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => MoveFocus(target(), close, retry: true));
             }
         };
+        flow.PropertyChanged += handler;
+        _unsubscribers.Add(() => flow.PropertyChanged -= handler);
     }
 
     private void MoveFocus(PanelFocus target, ICommand close, bool retry)
@@ -102,9 +241,9 @@ public sealed partial class MainView : UserControl
                 _ => true,
             };
 
-            // The panel may not be laid out yet: one more try after the next layout pass.
             if (!moved && retry)
             {
+                // The panel may not be laid out yet: one more try after the next layout pass.
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => MoveFocus(target, close, retry: false));
             }
         }

@@ -7,13 +7,16 @@
     IsTabStop="False"
     Visibility="Collapsed">
 
-    <!-- Technical details: collapsed by default, selectable so that they can be copied. -->
     <Expander
         x:Name="Box"
         HorizontalAlignment="Stretch"
         HorizontalContentAlignment="Stretch"
+        CornerRadius="0"
+        BorderThickness="1"
+        BorderBrush="{ThemeResource HcLineBrush}"
+        Background="{ThemeResource HcSurfaceBrush}"
         ToolTipService.ToolTip="{x:Bind text:UiText.TechnicalDetailsTip}">
-        <ScrollViewer MaxHeight="280" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <TextBlock x:Name="Body" Style="{StaticResource DetailsTextStyle}" />
         </ScrollViewer>
     </Expander>

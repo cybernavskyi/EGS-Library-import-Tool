@@ -1,3 +1,5 @@
+using System.Collections.Specialized;
+using System.ComponentModel;
 using EgsLibraryImporter.Presentation;
 using EgsLibraryImporter.Presentation.Scanning;
 using Microsoft.UI.Xaml;
@@ -8,29 +10,47 @@ using Windows.Storage.Pickers;
 namespace EgsLibraryImporter.App.Views;
 
 /// <summary>
-/// The "Games" section: folders, search, found games with their details, import and undo. Its code only opens the
-/// system folder picker, names list rows for screen readers and arranges the layout for the width.
+/// The "Games" section: folders, search, filters, found games with their details, import and undo. Its code only opens
+/// the system folder picker, forwards explicit bulk-select clicks, names list rows for screen readers and arranges the
+/// layout for the width.
 /// </summary>
 public sealed partial class GamesView : UserControl
 {
     /// <summary>From this width on, the game details stand to the right of the list; below it they go under the list.</summary>
-    private const double WideLayoutWidth = 900;
+    private const double WideLayoutWidth = 860;
 
     private bool? _wide;
     private bool _operationPanelOpen;
+    private string? _pendingSelectedDirectory;
+    private bool _syncingFilterButtons;
 
     public GamesView()
     {
         ViewModel = AppShell.Main;
         InitializeComponent();
+
+        ViewModel.Scan.PropertyChanged += OnScanPropertyChanged;
+        ViewModel.Scan.FilteredGames.CollectionChanged += OnFilteredGamesChanged;
+        Unloaded += OnUnloaded;
+
+        SyncFilterRadioButtons();
+        RestoreOrAutoSelectGame();
     }
 
     public MainViewModel ViewModel { get; }
 
+    public string? SelectedGameDirectory => (GamesList.SelectedItem as GameItemViewModel)?.Directory;
+
+    public void SelectGameByDirectory(string directory)
+    {
+        _pendingSelectedDirectory = directory;
+        RestoreOrAutoSelectGame();
+    }
+
     /// <summary>
-    /// Set by the window while the operation panel is shown. The panel matters more than the details of a game: when
-    /// the details would have to go under the list, they are left out until the panel closes, so the list keeps its
-    /// height.
+    /// Set by the window while the operation panel is shown. The panel matters more than the details of a game:
+    /// while any operation panel is open, the inspector is hidden on both wide and narrow windows so the screen
+    /// never collapses into three cramped columns and the list keeps its height.
     /// </summary>
     public bool OperationPanelOpen
     {
@@ -40,15 +60,118 @@ public sealed partial class GamesView : UserControl
             if (_operationPanelOpen != value)
             {
                 _operationPanelOpen = value;
-                UpdateDetailsHeight();
+                UpdateDetailsLayout();
             }
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        // Unsubscribe ViewModel events on language rebuild so previous GamesView instances are collected (B4).
+        Unloaded -= OnUnloaded;
+        ViewModel.Scan.PropertyChanged -= OnScanPropertyChanged;
+        ViewModel.Scan.FilteredGames.CollectionChanged -= OnFilteredGamesChanged;
+    }
+
+    private void OnScanPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ScanViewModel.ActiveFilter))
+        {
+            SyncFilterRadioButtons();
+        }
+    }
+
+    private void OnFilteredGamesChanged(object? sender, NotifyCollectionChangedEventArgs e) => RestoreOrAutoSelectGame();
+
+    private void RestoreOrAutoSelectGame()
+    {
+        if (ViewModel.Scan.FilteredGames.Count == 0)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(_pendingSelectedDirectory))
+        {
+            var match = ViewModel.Scan.FilteredGames.FirstOrDefault(
+                g => string.Equals(g.Directory, _pendingSelectedDirectory, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+            {
+                GamesList.SelectedItem = match;
+                _pendingSelectedDirectory = null;
+                return;
+            }
+        }
+
+        if (GamesList.SelectedItem is null)
+        {
+            GamesList.SelectedIndex = 0;
+        }
+    }
+
+    private void OnFilterAllChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_syncingFilterButtons)
+        {
+            ViewModel.Scan.SetFilter(GameFilterKind.All);
+        }
+    }
+
+    private void OnFilterReadyChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_syncingFilterButtons)
+        {
+            ViewModel.Scan.SetFilter(GameFilterKind.Ready);
+        }
+    }
+
+    private void OnFilterIssuesChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_syncingFilterButtons)
+        {
+            ViewModel.Scan.SetFilter(GameFilterKind.Issues);
+        }
+    }
+
+    private void OnFilterRegisteredChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_syncingFilterButtons)
+        {
+            ViewModel.Scan.SetFilter(GameFilterKind.Registered);
+        }
+    }
+
+    private void OnResetFiltersClick(object sender, RoutedEventArgs e) => ViewModel.Scan.ResetFilters();
+
+    /// <summary>Explicit user click on "Select all ready" (A1: never triggered by OneWay binding updates; D2: Ready only).</summary>
+    private void OnSelectAllReadyClick(object sender, RoutedEventArgs e) =>
+        ViewModel.Scan.SetAllReadySelected(SelectAllReadyCheckBox.IsChecked == true);
+
+    private void SyncFilterRadioButtons()
+    {
+        _syncingFilterButtons = true;
+        try
+        {
+            var active = ViewModel.Scan.ActiveFilter;
+            FilterAllButton.IsChecked = active == GameFilterKind.All;
+            FilterReadyButton.IsChecked = active == GameFilterKind.Ready;
+            FilterIssuesButton.IsChecked = active == GameFilterKind.Issues;
+            FilterRegisteredButton.IsChecked = active == GameFilterKind.Registered;
+        }
+        finally
+        {
+            _syncingFilterButtons = false;
         }
     }
 
     /// <summary>Opens the system folder picker; the chosen folder is checked and added like a typed one.</summary>
     private async void OnPickFolderClick(object sender, RoutedEventArgs e)
     {
-        PickFolderButton.IsEnabled = false;
+        var trigger = sender as Button;
+        if (trigger is not null)
+        {
+            trigger.IsEnabled = false;
+        }
+
         try
         {
             var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
@@ -66,7 +189,10 @@ public sealed partial class GamesView : UserControl
         }
         finally
         {
-            PickFolderButton.IsEnabled = true;
+            if (trigger is not null)
+            {
+                trigger.IsEnabled = true;
+            }
         }
     }
 
@@ -86,26 +212,29 @@ public sealed partial class GamesView : UserControl
         {
             _wide = wide;
             VisualStateManager.GoToState(this, wide ? nameof(Wide) : nameof(Narrow), false);
-            UpdateDetailsHeight();
+            UpdateDetailsLayout();
         }
-
-        // Folders and search never push the list out of sight: they scroll themselves beyond this share.
-        TopScroll.MaxHeight = Math.Max(80, e.NewSize.Height * 0.45);
     }
 
-    private void OnListAreaSizeChanged(object sender, SizeChangedEventArgs e) => UpdateDetailsHeight();
+    private void OnListAreaSizeChanged(object sender, SizeChangedEventArgs e) => UpdateDetailsLayout();
 
-    private void OnGameSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateDetailsHeight();
+    private void OnGameSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateDetailsLayout();
 
     /// <summary>
     /// Below the list, the details take at most a part of the room, and only while a game is selected, so that the
     /// list stays in sight. To the right of the list they are always shown (with a hint while nothing is selected).
-    /// Below the list they are also left out while the operation panel is open (<see cref="OperationPanelOpen"/>).
+    /// While the operation panel is open (<see cref="OperationPanelOpen"/>), the inspector is hidden on both layouts.
     /// </summary>
-    private void UpdateDetailsHeight()
+    private void UpdateDetailsLayout()
     {
+        if (_operationPanelOpen)
+        {
+            DetailsHost.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         var narrow = _wide == false;
-        DetailsHost.MaxHeight = narrow ? Math.Max(100, ListArea.ActualHeight * 0.45) : double.PositiveInfinity;
-        DetailsHost.Visibility = narrow && (GamesList.SelectedIndex < 0 || _operationPanelOpen) ? Visibility.Collapsed : Visibility.Visible;
+        DetailsHost.MaxHeight = narrow ? Math.Max(120, ListArea.ActualHeight * 0.45) : double.PositiveInfinity;
+        DetailsHost.Visibility = narrow && GamesList.SelectedIndex < 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 }

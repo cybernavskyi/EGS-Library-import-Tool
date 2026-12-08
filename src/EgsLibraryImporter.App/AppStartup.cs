@@ -1,3 +1,4 @@
+using System.Globalization;
 using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Importing;
 using EgsLibraryImporter.Presentation;
@@ -15,6 +16,12 @@ public sealed record StartupResult
     /// <summary>Set when the program runs on test data (both start-up settings given): what it works with.</summary>
     public string? TestModeText { get; init; }
 
+    /// <summary>Raw test-mode Epic data folder so the banner can be re-localized on live language switches.</summary>
+    public string? TestModeEpicData { get; init; }
+
+    /// <summary>Raw test-mode app data folder so the banner can be re-localized on live language switches.</summary>
+    public string? TestModeDataDir { get; init; }
+
     public string? ErrorTitle { get; init; }
 
     public string? ErrorText { get; init; }
@@ -27,13 +34,15 @@ public sealed record StartupResult
 /// its data folder <c>%LOCALAPPDATA%\EGS Library Importer</c> (settings and backups). With <c>--epic-data</c> and
 /// <c>--data-dir</c>, given together, it works with test data only and never looks at or closes the real Epic Games
 /// Launcher; settings it doesn't understand stop the start with a message, so that a mistyped test run never falls
-/// back to the real data. <c>--theme light|dark</c> (optional, in any mode) forces the window's colours.
+/// back to the real data. <c>--theme light|dark</c> (optional, in any mode) forces the window's colours, and
+/// <c>--lang en|ru|uk</c> (optional, in any mode) forces the interface language.
 /// </summary>
 internal static class AppStartup
 {
     public const string EpicDataOption = "--epic-data";
     public const string DataDirOption = "--data-dir";
     public const string ThemeOption = "--theme";
+    public const string LangOption = "--lang";
 
     private const string SettingsFileName = "settings.json";
     private const string BackupsFolderName = "Backups";
@@ -45,10 +54,37 @@ internal static class AppStartup
     private const string TestModeLauncherName = "EgsLibraryImporter.TestMode.NoLauncher";
     private const string TestModeHelperName = "EgsLibraryImporter.TestMode.NoLauncherHelper";
 
+    /// <summary>
+    /// Resolves the initial language before building startup messages or creating the window:
+    /// 1) explicit <c>--lang</c>, 2) saved <c>settings.json</c> language, 3) Windows UI language (ru/uk/en fallback).
+    /// </summary>
+    public static AppLanguage ResolveInitialLanguage(IReadOnlyList<string> args)
+    {
+        var parseProblem = Parse(args, out _, out var dataDir, out _, out var forcedLang);
+        var cliCode = parseProblem is null && forcedLang is { } lang ? AppLanguages.ToCode(lang) : null;
+
+        string? savedCode = null;
+        try
+        {
+            var folder = dataDir ?? Path.GetDirectoryName(ImportSettings.DefaultBackupRoot());
+            if (!string.IsNullOrEmpty(folder))
+            {
+                var loaded = new JsonUserSettingsStore(Path.Combine(folder, SettingsFileName)).Load();
+                savedCode = loaded.Settings.Language;
+            }
+        }
+        catch (Exception)
+        {
+            // Fall back to OS UI culture cleanly.
+        }
+
+        return AppLanguages.Resolve(cliCode, savedCode, CultureInfo.CurrentUICulture);
+    }
+
     /// <summary>Must be called on the interface thread (the window model is created here). Never throws.</summary>
     public static StartupResult Create(IReadOnlyList<string> args, string appVersion)
     {
-        var problem = Parse(args, out var epicData, out var dataDir, out _);
+        var problem = Parse(args, out var epicData, out var dataDir, out _, out _);
         if (problem is not null)
         {
             return new StartupResult
@@ -102,6 +138,8 @@ internal static class AppStartup
             {
                 Main = new MainViewModel(dependencies),
                 TestModeText = epicData is null ? null : UiText.TestModeText(epicData, dataFolder),
+                TestModeEpicData = epicData,
+                TestModeDataDir = epicData is null ? null : dataFolder,
             };
         }
         catch (Exception ex)
@@ -152,23 +190,38 @@ internal static class AppStartup
     /// Reads the start-up settings; returns the problem in plain words, or null when they are fine. The theme is null
     /// when none was given (the window follows Windows).
     /// </summary>
-    internal static string? Parse(IReadOnlyList<string> args, out string? epicData, out string? dataDir, out ApplicationTheme? theme)
+    internal static string? Parse(IReadOnlyList<string> args, out string? epicData, out string? dataDir, out ApplicationTheme? theme) =>
+        Parse(args, out epicData, out dataDir, out theme, out _);
+
+    internal static string? Parse(
+        IReadOnlyList<string> args,
+        out string? epicData,
+        out string? dataDir,
+        out ApplicationTheme? theme,
+        out AppLanguage? language)
     {
         epicData = null;
         dataDir = null;
         theme = null;
-        var problem = ParseArguments(args, ref epicData, ref dataDir, ref theme);
+        language = null;
+        var problem = ParseArguments(args, ref epicData, ref dataDir, ref theme, ref language);
         if (problem is not null)
         {
             epicData = null;
             dataDir = null;
             theme = null;
+            language = null;
         }
 
         return problem;
     }
 
-    private static string? ParseArguments(IReadOnlyList<string> args, ref string? epicData, ref string? dataDir, ref ApplicationTheme? theme)
+    private static string? ParseArguments(
+        IReadOnlyList<string> args,
+        ref string? epicData,
+        ref string? dataDir,
+        ref ApplicationTheme? theme,
+        ref AppLanguage? language)
     {
         for (var i = 0; i < args.Count; i++)
         {
@@ -197,6 +250,31 @@ internal static class AppStartup
                 else
                 {
                     return UiText.ArgumentThemeInvalid(themeValue);
+                }
+
+                continue;
+            }
+
+            if (string.Equals(arg, LangOption, StringComparison.OrdinalIgnoreCase))
+            {
+                if (language is not null)
+                {
+                    return UiText.ArgumentRepeated(LangOption);
+                }
+
+                if (i + 1 >= args.Count || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    return UiText.ArgumentMissingLang;
+                }
+
+                var langValue = args[++i].Trim().Trim('"').Trim();
+                if (AppLanguages.TryParse(langValue, out var parsedLang))
+                {
+                    language = parsedLang;
+                }
+                else
+                {
+                    return UiText.ArgumentLangInvalid(langValue);
                 }
 
                 continue;

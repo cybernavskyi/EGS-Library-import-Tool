@@ -8,52 +8,51 @@
     xmlns:text="using:EgsLibraryImporter.Presentation.Text"
     xmlns:verification="using:EgsLibraryImporter.Presentation.Verification">
 
-    <!-- The full check of a game's files: reads only and can be stopped at any time. -->
-    <StackPanel Spacing="12">
-        <InfoBar
-            Style="{StaticResource PanelInfoBarStyle}"
+    <StackPanel Spacing="16">
+        <controls:OperationStatusHeader
+            Kicker="{x:Bind text:UiText.OpKickerFileCheck}"
             Title="{x:Bind Flow.StatusTitle, Mode=OneWay}"
             Message="{x:Bind Flow.StatusText, Mode=OneWay}"
-            Severity="{x:Bind local:Ui.Severity(Flow.StatusSeverity), Mode=OneWay}" />
+            Severity="{x:Bind Flow.StatusSeverity, Mode=OneWay}" />
 
         <controls:LabeledText IsPath="True" Label="{x:Bind Flow.GameTitle, Mode=OneWay}" Text="{x:Bind Flow.GameFolder, Mode=OneWay}" />
 
-        <!-- ============================================================ Progress -->
-        <StackPanel Spacing="6" Visibility="{x:Bind Flow.IsRunning, Mode=OneWay}">
-            <ProgressBar AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" Maximum="1" Value="{x:Bind Flow.ProgressFraction, Mode=OneWay}" />
+        <StackPanel Spacing="8" Visibility="{x:Bind Flow.IsRunning, Mode=OneWay}">
+            <ProgressBar Height="3" AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" Maximum="1" Value="{x:Bind Flow.ProgressFraction, Mode=OneWay}" />
             <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Flow.ProgressText, Mode=OneWay}" />
-            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.ProcessedText, Mode=OneWay}" />
+            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource HcMonoStyle}" Text="{x:Bind Flow.ProcessedText, Mode=OneWay}" />
             <controls:LabeledText IsPath="True" Label="{x:Bind text:UiText.CurrentFileLabel}" Text="{x:Bind Flow.CurrentFile, Mode=OneWay}" />
             <Button
+                Style="{StaticResource HcSecondaryButtonStyle}"
                 Command="{x:Bind Flow.CancelCommand}"
                 Content="{x:Bind Flow.CancelButtonText}"
                 ToolTipService.ToolTip="{x:Bind text:UiText.StopFileCheckTip}" />
         </StackPanel>
 
-        <!-- ============================================================ Result -->
         <StackPanel Spacing="8" Visibility="{x:Bind local:Ui.ShowCount(Flow.ProblemGroups.Count), Mode=OneWay}">
-            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.ProblemFilesLabel}" />
-            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.ProblemGroups, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="verification:FileProblemGroup">
-                        <StackPanel Margin="0,4,0,8" Spacing="2">
-                            <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind Title}" />
-                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Explanation}" />
-                            <ItemsControl Margin="12,4,0,0" IsTabStop="False" ItemTemplate="{StaticResource PathTemplate}" ItemsSource="{x:Bind Files}" />
-                            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind MoreText}" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.ProblemFilesLabel}" />
+            <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.ProblemGroups, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="verification:FileProblemGroup">
+                            <Border Padding="12,8" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Explanation}" />
+                                    <ItemsControl Margin="8,4,0,0" IsTabStop="False" ItemTemplate="{StaticResource PathTemplate}" ItemsSource="{x:Bind Files}" />
+                                    <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource HcMonoStyle}" Text="{x:Bind MoreText}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
         </StackPanel>
 
-        <InfoBar
-            local:AutoHide.WhenEmpty="True"
-            IsClosable="False"
-            Message="{x:Bind Flow.AdviceText, Mode=OneWay}"
-            Severity="Informational" />
+        <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.AdviceText, Mode=OneWay}" />
 
         <Button
+            Style="{StaticResource HcDarkButtonStyle}"
             Command="{x:Bind Flow.CloseCommand}"
             Content="{x:Bind Flow.CloseButtonText}"
             ToolTipService.ToolTip="{x:Bind text:UiText.ClosePanelTip}"

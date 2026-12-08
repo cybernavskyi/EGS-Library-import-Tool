@@ -2,26 +2,26 @@ using EgsLibraryImporter.Core.Importing;
 
 namespace EgsLibraryImporter.Presentation.Text;
 
-/// <summary>Texts of the import, the undo of an import (rollback) and the import history.</summary>
+/// <summary>Localized texts for import, undo (rollback) and import history.</summary>
 public static partial class UiText
 {
     // ---------------------------------------------------------------- Activities
 
-    public static string ActivityPreparingImport => "Preparing the import…";
+    public static string ActivityPreparingImport => T("Preparing import…", "Подготовка импорта…", "Підготовка імпорту…");
 
-    public static string ActivityImporting => "Importing games…";
+    public static string ActivityImporting => T("Importing games…", "Импорт игр…", "Імпорт ігор…");
 
-    public static string ActivityCheckingUndo => "Checking what can be undone…";
+    public static string ActivityCheckingUndo => T("Checking undo plan…", "Проверка отмены…", "Перевіряємо план скасування…");
 
-    public static string ActivityUndoing => "Undoing the import…";
+    public static string ActivityUndoing => T("Undoing import…", "Отмена импорта…", "Скасування імпорту…");
 
-    public static string ActivityLoadingHistory => "Loading the import history…";
+    public static string ActivityLoadingHistory => T("Loading history…", "Загрузка истории…", "Завантаження історії…");
 
-    public static string ActivityUpdatingAfterOperation => "Updating the game list…";
+    public static string ActivityUpdatingAfterOperation => T("Refreshing game list…", "Обновление списка игр…", "Оновлення списку ігор…");
 
     // ---------------------------------------------------------------- Shared
 
-    /// <summary>The game's name; the folder name when the launcher's game list did not name it.</summary>
+    /// <summary>The game's name; falls back to the folder name when missing from the catalog.</summary>
     public static string GameName(string? title, string? directory)
     {
         if (!string.IsNullOrWhiteSpace(title))
@@ -31,179 +31,217 @@ public static partial class UiText
 
         if (string.IsNullOrWhiteSpace(directory))
         {
-            return "Unknown game";
+            return T("Unknown game", "Неизвестная игра", "Невідома гра");
         }
 
         var folder = Path.GetFileName(Path.TrimEndingDirectorySeparator(directory));
         return string.IsNullOrWhiteSpace(folder) ? directory : folder;
     }
 
-    public static string CancelButton => "Cancel";
+    public static string CancelButton => T("Cancel", "Отмена", "Скасувати");
 
-    public static string CloseButton => "Close";
+    public static string CloseButton => T("Close", "Закрыть", "Закрити");
 
-    public static string NothingChangedNote => "Nothing was changed.";
+    public static string NothingChangedNote => T("Nothing was changed.", "Ничего не изменено.", "Нічого не змінено.");
 
-    public static string RecycleBinMayTakeTime => "Moving files to the Recycle Bin can take a little while.";
+    public static string RecycleBinMayTakeTime => T(
+        "Moving files to the Recycle Bin may take a moment.",
+        "Перемещение файлов в Корзину может занять немного времени.",
+        "Переміщення файлів до Кошика може зайняти трохи часу.");
 
     // ---------------------------------------------------------------- Import: plan and confirmation
 
-    public static string ImportPlanningTitle => "Preparing the import…";
+    public static string ImportPlanningTitle => T("Preparing import…", "Готовим импорт…", "Готуємо імпорт…");
 
-    public static string ImportPlanningText => "The program is working out exactly what will be added. Nothing is changed yet.";
+    public static string ImportPlanningText => T(
+        "Checking exactly what will be registered. Nothing is changed yet.",
+        "Проверяем, что именно будет добавлено. Пока ничего не меняется.",
+        "Перевіряємо, що саме буде додано. Поки нічого не змінюється.");
 
-    public static string ImportPlanFailedTitle => "The import couldn't be prepared";
+    public static string ImportPlanFailedTitle => T("Couldn't prepare import", "Не удалось подготовить импорт", "Не вдалося підготувати імпорт");
 
     public static string ImportPlanningErrorText(ImportPlanningErrorKind kind) => kind switch
     {
-        ImportPlanningErrorKind.RegistryUnavailable =>
-            "The launcher's list of installed games can't be read right now, so the import can't be prepared. Search "
-            + "again; if it keeps happening, make sure the Epic Games Launcher is installed and has been started at least once.",
-        ImportPlanningErrorKind.RevisionUnavailable =>
-            "A small file that the launcher uses to notice changes in its list of installed games can't be read. Start "
-            + "the Epic Games Launcher once, close it again, then search again.",
-        ImportPlanningErrorKind.DuplicateGame =>
-            "Two of the selected folders hold the same game. Select only one copy of each game, then try again.",
-        ImportPlanningErrorKind.ReplacedEntryNotInSnapshot =>
-            "The launcher's list of installed games has changed since the search, or an old entry that would be "
-            + "replaced looks unusual and is never changed by the program. Search again, then try once more.",
+        ImportPlanningErrorKind.RegistryUnavailable => T(
+            "Can't read the launcher's installed games list. Rescan, or make sure Epic Games Launcher has been launched at least once.",
+            "Не удаётся прочитать список установленных игр лаунчера. Обновите поиск и убедитесь, что Epic Games Launcher запускался хотя бы раз.",
+            "Не вдається прочитати список встановлених ігор лаунчера. Оновіть пошук і переконайтеся, що Epic Games Launcher запускався бодай раз."),
+        ImportPlanningErrorKind.RevisionUnavailable => T(
+            "The launcher's change counter file couldn't be read. Open Epic Games Launcher once, close it and rescan.",
+            "Не удалось прочитать служебный счётчик изменений лаунчера. Откройте Epic Games Launcher один раз, закройте и обновите поиск.",
+            "Не вдалося прочитати службовий лічильник змін лаунчера. Відкрийте Epic Games Launcher один раз, закрийте та оновіть пошук."),
+        ImportPlanningErrorKind.DuplicateGame => T(
+            "Two selected folders hold the same game. Keep only one copy checked and try again.",
+            "Две выбранные папки содержат одну и ту же игру. Оставьте галочку только на одной копии и повторите.",
+            "Дві вибрані теки містять одну й ту саму гру. Залиште позначку лише на одній копії та повторіть."),
+        ImportPlanningErrorKind.ReplacedEntryNotInSnapshot => T(
+            "The launcher's list changed since the scan, or an old entry looks unusual. Rescan and try again.",
+            "Список игр лаунчера изменился после поиска, или старая запись выглядит нестандартно. Обновите поиск и попробуйте снова.",
+            "Список ігор лаунчера змінився після пошуку, або старий запис має нестандартний вигляд. Оновіть пошук і спробуйте знову."),
         _ => kind.ToString(),
     };
 
-    public static string ImportPlanUnexpectedText =>
-        "The program ran into an unexpected problem while preparing the import. Nothing was changed. Try again; if it "
-        + "happens again, the technical details will help find the cause.";
+    public static string ImportPlanUnexpectedText => T(
+        "An unexpected error stopped import preparation. Nothing was changed. Try again or check details.",
+        "При подготовке импорта произошла ошибка. Ничего не изменено. Попробуйте снова или откройте технические детали.",
+        "Під час підготовки імпорту сталася помилка. Нічого не змінено. Спробуйте ще раз або відкрийте технічні подробиці.");
 
-    public static string ImportConfirmTitle(int count) =>
-        count == 1 ? "Import 1 game?" : $"Import {FormatCount(count)} games?";
+    public static string ImportConfirmTitle(int count) => _currentLanguage switch
+    {
+        AppLanguage.Ru => $"Импортировать {Plural(count, "game", "games", "игру", "игры", "игр", "гру", "гри", "ігор")}?",
+        AppLanguage.Uk => $"Імпортувати {Plural(count, "game", "games", "игру", "игры", "игр", "гру", "гри", "ігор")}?",
+        _ => count == 1 ? "Import 1 game?" : $"Import {FormatCount(count)} games?",
+    };
 
-    public static string ImportConfirmText =>
-        "These games will be added to the Epic Games Launcher's list of installed games, and nothing is downloaded. "
-        + "The games' own files are not copied, moved or changed. In each game folder the program adds one small file "
-        + "that names the game, in the game's hidden .egstore folder, unless a matching one is already there; if such "
-        + "a file is there but damaged, it is moved to the Recycle Bin and written anew.";
+    public static string ImportConfirmText => T(
+        "Selected games will be added to Epic Games Launcher without downloading. The games' own files aren't copied, moved or changed; only a small game-name file is written inside .egstore if missing (if an existing one is damaged, it moves to the Recycle Bin and is written anew).",
+        "Выбранные игры добавятся в Epic Games Launcher без повторной загрузки. Файлы игр не копируются, не перемещаются и не изменяются; в скрытой папке .egstore при необходимости создаётся лишь небольшой служебный файл (если такой файл уже есть, но повреждён, он уходит в Корзину и записывается заново).",
+        "Вибрані ігри додадуться до Epic Games Launcher без повторного завантаження. Файли ігор не копіюються, не переміщуються й не змінюються; у прихованій теці .egstore за потреби створюється лише невеликий службовий файл (якщо такий файл уже є, але пошкоджений, його буде переміщено до Кошика й записано заново).");
 
-    /// <summary>Why the plan shown is no longer valid: the list of games changed while it waited for the confirmation.</summary>
+    /// <summary>Why the plan shown is no longer valid: the list of games changed while waiting for confirmation.</summary>
     public static Notification ImportPlanOutdated => new(
         NotificationSeverity.Info,
-        "The import was cancelled",
-        "The list of games changed while the import was waiting for your confirmation, so the plan shown was out of "
-        + "date. Nothing was changed. Start the import again.");
+        T("Import cancelled", "Импорт отменён", "Імпорт скасовано"),
+        T(
+            "The game list changed while waiting for confirmation, so the plan was outdated. Nothing was changed. Start the import again.",
+            "Список игр изменился, пока план ждал подтверждения. Ничего не изменено. Запустите импорт заново.",
+            "Список ігор змінився, поки план очікував підтвердження. Нічого не змінено. Запустіть імпорт знову."));
 
     /// <summary>What happens to the launcher's old entry that a game replaces.</summary>
     public static string ImportReplacementText(string oldFolder, bool oldFolderExists) =>
         oldFolderExists
-            ? $"Replaces the launcher's old entry for {oldFolder}. That folder isn't touched and stays on the disk as a "
-              + "leftover; after the import it can be moved to the Recycle Bin."
-            : $"Replaces the launcher's old entry for {oldFolder}, a folder that no longer exists.";
+            ? T(
+                $"Replaces the old entry for {oldFolder}. That folder stays untouched and can be moved to the Recycle Bin afterwards.",
+                $"Заменит старую запись для {oldFolder}. Сама папка не трогается — потом её можно отправить в Корзину.",
+                $"Замінить старий запис для {oldFolder}. Сама тека не змінюється — потім її можна перемістити до Кошика.")
+            : T(
+                $"Replaces the old entry for {oldFolder} (folder no longer exists).",
+                $"Заменит старую запись для {oldFolder} (папки уже нет на диске).",
+                $"Замінить старий запис для {oldFolder} (теки вже немає на диску).");
 
-    public static string ImportRejectedHeader => "These selected games won't be imported:";
+    public static string ImportRejectedHeader => T(
+        "Skipped selected games:",
+        "Эти выбранные игры не будут импортированы:",
+        "Ці ігри не буде імпортовано:");
 
     public static string RejectionText(ImportRejectionKind kind) => kind switch
     {
-        ImportRejectionKind.StatusNotImportable =>
-            "This game can't be imported in its current state. Search again to see what it needs.",
-        ImportRejectionKind.NoDraft =>
-            "The search didn't collect enough information to add this game. Search again.",
-        ImportRejectionKind.UnreadableMancpn =>
-            "A small file in the game's folder that names the game changed after the search and can no longer be "
-            + "read. Search again.",
-        ImportRejectionKind.ManifestMissing =>
-            "The game's information file (in its hidden .egstore folder) is gone or can't be read. Check the game "
-            + "folder, then search again.",
-        ImportRejectionKind.ManifestChanged =>
-            "The game's information file changed after the search, for example because the game was updated. "
-            + "Search again.",
-        ImportRejectionKind.TargetEntryExists =>
-            "The launcher already has an entry with this game's installation ID. Search again: the game may already "
-            + "be in the launcher.",
-        ImportRejectionKind.ForeignMancpn =>
-            "A small file in the game's folder names a different game. The program never overwrites it. Search again "
-            + "and see the game's details.",
-        ImportRejectionKind.InvalidIdentifier =>
-            "The game's information contains identifiers or text in a form the program can't write safely, so the "
-            + "game isn't added.",
-        ImportRejectionKind.ReparsePoint =>
-            "The game folder, or its hidden .egstore folder, is a link to another place. For safety, games aren't "
-            + "added through links: add the real folder to the list instead.",
-        ImportRejectionKind.NotWritable =>
-            "The program can't create files in the game's hidden .egstore folder. Check that the drive isn't "
-            + "read-only and that you're allowed to change that folder.",
-        ImportRejectionKind.TargetEntryUnreadable =>
-            "The launcher has a damaged entry with this game's installation ID. An interrupted import may have left "
-            + "it: check for unfinished imports.",
+        ImportRejectionKind.StatusNotImportable => T("Can't be imported in its current state. Rescan to check.", "Нельзя импортировать в текущем состоянии. Обновите поиск.", "Не можна імпортувати в поточному стані. Оновіть пошук."),
+        ImportRejectionKind.NoDraft => T("Not enough scan data to import this game. Rescan.", "Недостаточно данных поиска. Обновите поиск.", "Недостатньо даних пошуку. Оновіть пошук."),
+        ImportRejectionKind.UnreadableMancpn => T("Metadata file changed after scanning and can't be read. Rescan.", "Служебный файл изменился после поиска и не читается. Обновите поиск.", "Службовий файл змінився після пошуку й не читається. Оновіть пошук."),
+        ImportRejectionKind.ManifestMissing => T("Game manifest in .egstore is missing or unreadable. Rescan.", "Манифест игры в .egstore исчез или не читается. Обновите поиск.", "Маніфест гри в .egstore зник або не читається. Оновіть пошук."),
+        ImportRejectionKind.ManifestChanged => T("Game manifest changed after scanning (e.g. game updated). Rescan.", "Манифест игры изменился после поиска (возможно, игра обновилась). Обновите поиск.", "Маніфест гри змінився після пошуку (можливо, гра оновилася). Оновіть пошук."),
+        ImportRejectionKind.TargetEntryExists => T("Launcher already has an entry with this installation ID. Rescan.", "В лаунчере уже есть запись с таким ID установки. Обновите поиск.", "У лаунчері вже є запис із таким ID встановлення. Оновіть пошук."),
+        ImportRejectionKind.ForeignMancpn => T("Metadata file points to a different game and won't be overwritten.", "Служебный файл указывает на другую игру и не перезаписывается.", "Службовий файл вказує на іншу гру і не перезаписується."),
+        ImportRejectionKind.InvalidIdentifier => T("Game metadata contains unsafe identifiers and can't be written.", "Метаданные содержат некорректные идентификаторы и не могут быть записаны.", "Метадані містять небезпечні ідентифікатори, тому їх не можна записати."),
+        ImportRejectionKind.ReparsePoint => T("Game folder or .egstore is a symlink/junction. Add the real folder instead.", "Папка игры или .egstore является ссылкой (junction/symlink). Добавьте реальную папку.", "Тека гри або .egstore є посиланням (junction/symlink). Додайте реальну теку."),
+        ImportRejectionKind.NotWritable => T("Can't write to the game's .egstore folder. Check drive permissions.", "Нет прав на запись в папку .egstore. Проверьте права доступа и диск.", "Немає прав на запис у теку .egstore. Перевірте права доступу та диск."),
+        ImportRejectionKind.TargetEntryUnreadable => T("Launcher has a damaged entry with this ID. Check unfinished imports.", "В лаунчере повреждённая запись с этим ID. Проверьте незавершённые импорты.", "У лаунчері пошкоджений запис із цим ID. Перевірте незавершені імпорти."),
         _ => kind.ToString(),
     };
 
     /// <param name="backupsToKeep">How many backups of the latest imports the program keeps.</param>
-    public static string ImportBackupNote(int backupsToKeep) =>
-        "Before anything is written, the program saves a backup of the launcher's list of installed games, so this "
-        + "import can be undone later from the import history. The program keeps "
-        + (backupsToKeep == 1 ? "the backup of the latest import only." : $"the backups of the latest {FormatCount(backupsToKeep)} imports.");
+    public static string ImportBackupNote(int backupsToKeep) => _currentLanguage switch
+    {
+        AppLanguage.Ru => backupsToKeep == 1
+            ? "Перед записью сохраняется бэкап (хранится последний импорт) — действие можно будет отменить в Истории."
+            : $"Перед записью сохраняется бэкап (хранятся последние {FormatCount(backupsToKeep)}) — импорт можно отменить в Истории.",
+        AppLanguage.Uk => backupsToKeep == 1
+            ? "Перед записом створюється бекап (зберігається останній імпорт) — дію можна буде скасувати в Історії."
+            : $"Перед записом створюється бекап (зберігаються останні {FormatCount(backupsToKeep)}) — імпорт можна скасувати в Історії.",
+        _ => backupsToKeep == 1
+            ? "A backup is saved before writing (keeps the latest import only), so you can undo it from History."
+            : $"A backup is saved before writing (keeps the latest {FormatCount(backupsToKeep)} imports), so you can undo it from History.",
+    };
 
-    public static string ImportKeepLauncherClosedNote =>
-        "Keep the Epic Games Launcher closed until the import has finished.";
+    public static string ImportKeepLauncherClosedNote => T(
+        "Keep Epic Games Launcher closed until the import finishes.",
+        "Не открывайте Epic Games Launcher до завершения импорта.",
+        "Не відкривайте Epic Games Launcher до завершення імпорту.");
 
-    public static string ImportNoInterruptNote =>
-        "The import takes a few seconds and can't be stopped once it has started: stopping it halfway would leave "
-        + "the launcher's list half-changed.";
+    public static string ImportNoInterruptNote => T(
+        "Import takes a few seconds and can't be stopped halfway.",
+        "Импорт занимает пару секунд и не может быть прерван на середине.",
+        "Імпорт триває кілька секунд — перервати його посередині не можна.");
 
-    public static string ImportConfirmButton => "Import";
+    public static string ImportConfirmButton => T("Confirm import", "Подтвердить импорт", "Підтвердити імпорт");
 
-    public static string NothingToImportTitle => "Nothing can be imported";
+    public static string NothingToImportTitle => T("Nothing to import", "Нечего импортировать", "Немає чого імпортувати");
 
-    public static string NothingToImportText =>
-        "None of the selected games can be imported, so nothing will be changed. The reasons are listed below; "
-        + "search again after sorting them out.";
+    public static string NothingToImportText => T(
+        "None of the selected games passed pre-checks. Nothing will be changed; see reasons below.",
+        "Ни одна из выбранных игр не прошла проверку. Ничего не изменено; причины ниже.",
+        "Жодна з вибраних ігор не пройшла перевірку. Нічого не змінено; причини нижче.");
 
     // ---------------------------------------------------------------- Import: progress
 
-    public static string ImportRunningTitle => "Importing…";
+    public static string ImportRunningTitle => T("Importing…", "Импортируем…", "Імпортуємо…");
 
-    public static string ImportRunningNote =>
-        "Please wait and don't close the program. The import takes a few seconds and can't be stopped halfway: "
-        + "stopping it in the middle would leave the launcher's list half-changed.";
+    public static string ImportRunningNote => T(
+        "Please wait and don't close the window until this finishes.",
+        "Подождите и не закрывайте окно до завершения.",
+        "Зачекайте й не закривайте вікно до завершення.");
 
-    public static string ImportStarting => "Starting the import…";
+    public static string ImportStarting => T("Starting import…", "Запускаем импорт…", "Запускаємо імпорт…");
 
     /// <summary>The stage in plain words, without the game.</summary>
     public static string ImportPhaseText(ImportPhase phase) => phase switch
     {
-        ImportPhase.Checking => "Checking that everything is ready…",
-        ImportPhase.CreatingBackup => "Making a backup of the launcher's list of installed games…",
-        ImportPhase.RecyclingTempFiles => "Moving temporary files of an earlier attempt to the Recycle Bin…",
-        ImportPhase.WritingGame => "Adding a game…",
-        ImportPhase.UndoingGame => "Something went wrong; undoing the changes made for a game…",
-        ImportPhase.Finishing => "Finishing and saving the record of the import…",
-        ImportPhase.RotatingBackups => "Moving old backups to the Recycle Bin…",
+        ImportPhase.Checking => T("Running final checks…", "Финальная проверка…", "Фінальна перевірка…"),
+        ImportPhase.CreatingBackup => T("Creating backup…", "Создаём бэкап…", "Створюємо бекап…"),
+        ImportPhase.RecyclingTempFiles => T("Cleaning old temporary files…", "Убираем старые временные файлы…", "Прибираємо старі тимчасові файли…"),
+        ImportPhase.WritingGame => T("Registering game…", "Добавляем игру…", "Додаємо гру…"),
+        ImportPhase.UndoingGame => T("Error occurred; undoing partial game changes…", "Ошибка — откатываем незавершённые изменения…", "Помилка — скасовуємо незавершені зміни…"),
+        ImportPhase.Finishing => T("Saving import record…", "Сохраняем запись в историю…", "Записуємо імпорт до історії…"),
+        ImportPhase.RotatingBackups => T("Moving old backups to Recycle Bin…", "Отправляем старые бэкапы в Корзину…", "Переміщуємо старі бекапи до Кошика…"),
         _ => phase.ToString(),
     };
 
     /// <summary>A write step of one game, in plain words (lower case, used inside a sentence).</summary>
     public static string ImportStepText(ImportStep step) => step switch
     {
-        ImportStep.RecycleUnreadableMancpn => "moving a damaged game-name file to the Recycle Bin",
-        ImportStep.WriteMancpnTemp => "writing the game-name file",
-        ImportStep.RenameMancpn => "saving the game-name file",
-        ImportStep.WriteEgiTemp => "writing the launcher entry",
-        ImportStep.RecycleReplacedEntry => "moving the old launcher entry to the Recycle Bin",
-        ImportStep.RenameEgi => "saving the launcher entry",
-        ImportStep.WriteRevisionTemp => "preparing the launcher's change counter",
-        ImportStep.ReplaceRevision => "updating the launcher's change counter",
-        ImportStep.Verify => "checking what was written",
-        ImportStep.RecordResult => "saving the record of the import",
+        ImportStep.RecycleUnreadableMancpn => T("moving damaged game-name file to Recycle Bin", "отправка повреждённого служебного файла в Корзину", "переміщення пошкодженого службового файлу до Кошика"),
+        ImportStep.WriteMancpnTemp => T("writing game-name file", "запись служебного файла игры", "запис службового файлу гри"),
+        ImportStep.RenameMancpn => T("saving game-name file", "сохранение служебного файла игры", "збереження службового файлу гри"),
+        ImportStep.WriteEgiTemp => T("writing launcher entry", "запись карточки в лаунчер", "додавання запису до лаунчера"),
+        ImportStep.RecycleReplacedEntry => T("moving replaced launcher entry to Recycle Bin", "перенос старой записи в Корзину", "переміщення старого запису до Кошика"),
+        ImportStep.RenameEgi => T("saving launcher entry", "сохранение записи лаунчера", "збереження запису лаунчера"),
+        ImportStep.WriteRevisionTemp => T("preparing launcher change counter", "подготовка счётчика изменений", "підготовка лічильника змін"),
+        ImportStep.ReplaceRevision => T("updating launcher change counter", "обновление счётчика изменений", "оновлення лічильника змін"),
+        ImportStep.Verify => T("verifying written files", "проверка записанных данных", "перевірка записаних даних"),
+        ImportStep.RecordResult => T("recording result", "запись результата в журнал", "запис результату в журнал"),
         _ => step.ToString(),
     };
 
     public static string ImportProgressText(ImportProgress progress)
     {
         var name = GameName(progress.Title, progress.Directory);
-        var counter = $"{FormatCount(progress.GameNumber)} of {FormatCount(progress.GameCount)}";
+        var counter = _currentLanguage switch
+        {
+            AppLanguage.Ru => $"{FormatCount(progress.GameNumber)} из {FormatCount(progress.GameCount)}",
+            AppLanguage.Uk => $"{FormatCount(progress.GameNumber)} з {FormatCount(progress.GameCount)}",
+            _ => $"{FormatCount(progress.GameNumber)} of {FormatCount(progress.GameCount)}",
+        };
         return progress.Phase switch
         {
-            ImportPhase.WritingGame when progress.Step is { } step => $"Adding {name} ({counter}): {ImportStepText(step)}…",
-            ImportPhase.WritingGame => $"Adding {name} ({counter}): last checks…",
-            ImportPhase.UndoingGame => $"Something went wrong with {name} ({counter}); undoing its changes…",
+            ImportPhase.WritingGame when progress.Step is { } step => _currentLanguage switch
+            {
+                AppLanguage.Ru => $"Добавляем {name} ({counter}): {ImportStepText(step)}…",
+                AppLanguage.Uk => $"Додаємо {name} ({counter}): {ImportStepText(step)}…",
+                _ => $"Adding {name} ({counter}): {ImportStepText(step)}…",
+            },
+            ImportPhase.WritingGame => _currentLanguage switch
+            {
+                AppLanguage.Ru => $"Добавляем {name} ({counter}): финальная проверка…",
+                AppLanguage.Uk => $"Додаємо {name} ({counter}): фінальна перевірка…",
+                _ => $"Adding {name} ({counter}): final checks…",
+            },
+            ImportPhase.UndoingGame => _currentLanguage switch
+            {
+                AppLanguage.Ru => $"Ошибка с {name} ({counter}); откатываем изменения…",
+                AppLanguage.Uk => $"Помилка під час додавання {name} ({counter}); скасовуємо зміни…",
+                _ => $"Problem with {name} ({counter}); undoing changes…",
+            },
             _ => ImportPhaseText(progress.Phase),
         };
     }
@@ -219,36 +257,41 @@ public static partial class UiText
 
     public static string ImportOutcomeTitle(ImportOutcome outcome) => outcome switch
     {
-        ImportOutcome.Completed => "Import finished",
-        ImportOutcome.Failed => "The import stopped because of a problem",
-        ImportOutcome.Refused => "The import didn't start",
-        ImportOutcome.NothingToImport => "Nothing was imported",
+        ImportOutcome.Completed => T("Import finished", "Импорт завершён", "Імпорт завершено"),
+        ImportOutcome.Failed => T("Import stopped due to an error", "Импорт остановлен из-за ошибки", "Імпорт зупинено через помилку"),
+        ImportOutcome.Refused => T("Import didn't start", "Импорт не запущен", "Імпорт не запущено"),
+        ImportOutcome.NothingToImport => T("Nothing was imported", "Ничего не импортировано", "Нічого не імпортовано"),
         _ => outcome.ToString(),
     };
 
-    /// <param name="canUndo">The import changed something and can be undone (the undo button is offered).</param>
+    /// <param name="canUndo">The import changed something and can be undone.</param>
     /// <param name="anyImported">At least one game was added before the import stopped.</param>
     public static string ImportOutcomeText(ImportOutcome outcome, bool canUndo, bool anyImported = true) => outcome switch
     {
-        ImportOutcome.Completed =>
-            "Every game that could be imported was added to the launcher's list of installed games.",
-        ImportOutcome.Failed when canUndo && anyImported =>
-            "A game couldn't be added. The program stopped there and didn't start the games after it. Games added "
-            + "before it stay in the launcher. You can undo the whole import with the button below.",
-        ImportOutcome.Failed when canUndo =>
-            "The import stopped because of a problem, and no game was added. Some changes made for the game that "
-            + "failed couldn't be undone automatically, so the launcher's list of installed games may be partly "
-            + "changed. You can undo this import with the button below.",
-        ImportOutcome.Failed =>
-            "The import stopped because of a problem, and no game was added. What was changed for the game that "
-            + "failed was undone, so the launcher's list of installed games is as it was before. The list below says "
-            + "what happened to each game.",
-        ImportOutcome.Refused =>
-            "A last check before writing stopped the import. The launcher's list of installed games wasn't changed. "
-            + "The reason is below.",
-        ImportOutcome.NothingToImport =>
-            "None of the selected games could be imported after the last checks, so nothing was changed. The "
-            + "reasons are listed below.",
+        ImportOutcome.Completed => T(
+            "Games were registered. Open Epic Games Launcher to see them installed.",
+            "Игры добавлены. Откройте Epic Games Launcher — они появятся как установленные.",
+            "Ігри додано. Відкрийте Epic Games Launcher — вони з’являться як встановлені."),
+        ImportOutcome.Failed when canUndo && anyImported => T(
+            "A game failed to import, so remaining games were skipped. Earlier games stay added; you can undo the whole import below.",
+            "На одной из игр произошла ошибка, остальные пропущены. Уже добавленные игры сохранены; весь импорт можно отменить кнопкой ниже.",
+            "Під час імпорту однієї з ігор сталася помилка, решту пропущено. Уже додані ігри збережено; увесь імпорт можна скасувати кнопкою нижче."),
+        ImportOutcome.Failed when canUndo => T(
+            "Import failed and no game was added. Some partial changes couldn't be reverted automatically; use Undo below to clean them up.",
+            "Импорт остановился, игры не добавлены. Часть промежуточных изменений не откатилась автоматически — нажмите «Отменить этот импорт» ниже.",
+            "Імпорт зупинився, ігри не додано. Частину проміжних змін не вдалося відкотити автоматично — натисніть «Скасувати цей імпорт» нижче."),
+        ImportOutcome.Failed => T(
+            "Import failed and no game was added. Partial changes were reverted, so the launcher list is untouched.",
+            "Импорт остановился, игры не добавлены. Промежуточные изменения откатились, список лаунчера остался прежним.",
+            "Імпорт зупинився, ігри не додано. Проміжні зміни скасовано, список лаунчера залишився без змін."),
+        ImportOutcome.Refused => T(
+            "A pre-write check stopped the import. Nothing was changed; see reason below.",
+            "Проверка перед записью остановила импорт. Ничего не изменено; причина ниже.",
+            "Перевірка перед записом зупинила імпорт. Нічого не змінено; причина нижче."),
+        ImportOutcome.NothingToImport => T(
+            "None of the selected games passed final checks. Nothing was changed.",
+            "Ни одна из выбранных игр не прошла финальную проверку. Ничего не изменено.",
+            "Жодна з вибраних ігор не пройшла фінальну перевірку. Нічого не змінено."),
         _ => outcome.ToString(),
     };
 
@@ -261,238 +304,208 @@ public static partial class UiText
 
     public static string ImportRefusalText(ImportRefusalKind kind) => kind switch
     {
-        ImportRefusalKind.LauncherRunning =>
-            "The Epic Games Launcher is running: it was started after the program last checked. Close it with the "
-            + "Close launcher button at the top, then import again.",
-        ImportRefusalKind.RegistryChanged =>
-            "The launcher's list of installed games changed after the search, probably because the launcher was "
-            + "running. Search again, then import.",
-        ImportRefusalKind.NotWritable =>
-            "The program can't write to the launcher's list of installed games or to its backup folder. Check that "
-            + "there is free disk space and that the folders aren't read-only, then try again.",
-        ImportRefusalKind.BackupFailed =>
-            "The backup of the launcher's list couldn't be made or checked, so the import didn't start. Check that "
-            + "there is free disk space, then try again.",
-        ImportRefusalKind.TempCleanupFailed =>
-            "Temporary files left by an earlier attempt couldn't be moved to the Recycle Bin, so the import didn't "
-            + "start. Try again; if it keeps happening, the technical details name the files.",
-        ImportRefusalKind.OperationInProgress =>
-            "Another import or undo is running right now, maybe in another window of this program. Wait until it "
-            + "has finished, then try again.",
-        ImportRefusalKind.IncompleteImportPending =>
-            "An earlier import didn't finish. It has to be sorted out first; see the message about unfinished imports.",
-        ImportRefusalKind.JournalWriteFailed =>
-            "The program couldn't write its record of the import, so it didn't change the launcher's list of games. "
-            + "Check that there is free disk space, then try again.",
-        ImportRefusalKind.PossiblyInterruptedImport =>
-            "The program found a backup whose record can't be read; an earlier import may have been interrupted "
-            + "there. It has to be checked first; see the message about unfinished imports.",
-        ImportRefusalKind.LockUnavailable =>
-            "The program couldn't make sure that no other import or undo runs at the same time, so it didn't start. "
-            + "Close other windows of this program and try again.",
+        ImportRefusalKind.LauncherRunning => T("Epic Games Launcher is running. Close it and try again.", "Epic Games Launcher запущен. Закройте его и повторите импорт.", "Epic Games Launcher запущено. Закрийте його й повторіть імпорт."),
+        ImportRefusalKind.RegistryChanged => T("The launcher's installed list changed after scanning. Rescan and import again.", "Список игр лаунчера изменился после поиска. Обновите поиск и повторите.", "Список ігор лаунчера змінився після пошуку. Оновіть пошук і повторіть."),
+        ImportRefusalKind.NotWritable => T("Can't write to the launcher list or backup folder. Check free space and permissions.", "Нет доступа на запись в папку лаунчера или бэкапов. Проверьте место и права.", "Немає доступу на запис до теки лаунчера або бекапів. Перевірте місце та права."),
+        ImportRefusalKind.BackupFailed => T("Couldn't create or verify the backup. Check free disk space and try again.", "Не удалось создать бэкап. Проверьте свободное место на диске.", "Не вдалося створити бекап. Перевірте вільне місце на диску."),
+        ImportRefusalKind.TempCleanupFailed => T("Couldn't move old temporary files to Recycle Bin. See technical details.", "Не удалось убрать старые временные файлы в Корзину. См. технические детали.", "Не вдалося перемістити старі тимчасові файли до Кошика. Див. технічні подробиці."),
+        ImportRefusalKind.OperationInProgress => T("Another import or undo is already running. Wait until it finishes.", "Уже выполняется другой импорт или отмена. Подождите завершения.", "Уже виконується інший імпорт або скасування. Зачекайте завершення."),
+        ImportRefusalKind.IncompleteImportPending => T("An earlier import didn't finish. Recover it first.", "Предыдущий импорт не завершился. Сначала восстановите его.", "Попередній імпорт не завершився. Спочатку відновіть його."),
+        ImportRefusalKind.JournalWriteFailed => T("Couldn't write the import journal. Check free disk space and try again.", "Не удалось записать журнал импорта. Проверьте свободное место на диске.", "Не вдалося записати журнал імпорту. Перевірте вільне місце на диску."),
+        ImportRefusalKind.PossiblyInterruptedImport => T("Found a backup with an unreadable record. Check it above first.", "Найден бэкап с нечитаемым журналом. Сначала проверьте его выше.", "Знайдено бекап, журнал якого не читається. Спочатку перевірте його вище."),
+        ImportRefusalKind.LockUnavailable => T("Couldn't lock the operation. Close other windows of this app and try again.", "Не удалось получить блокировку. Закройте другие копии программы и повторите.", "Не вдалося отримати блокування. Закрийте інші вікна програми та повторіть."),
         _ => kind.ToString(),
     };
 
     public static string GameImportStatusLabel(GameImportStatus status) => status switch
     {
-        GameImportStatus.Imported => "Added to the launcher",
-        GameImportStatus.Failed => "Not added: something went wrong",
-        GameImportStatus.NotStarted => "Not started",
-        GameImportStatus.Rejected => "Skipped",
+        GameImportStatus.Imported => T("Added to launcher", "Добавлена в лаунчер", "Додано до лаунчера"),
+        GameImportStatus.Failed => T("Not added", "Ошибка добавления", "Не додано"),
+        GameImportStatus.NotStarted => T("Not started", "Не начато", "Не розпочато"),
+        GameImportStatus.Rejected => T("Skipped", "Пропущена", "Пропущено"),
         _ => status.ToString(),
     };
 
-    public static string GameImportedText =>
-        "The launcher will show this game as installed. The game's own files weren't changed; the program only added "
-        + "the small file that names the game to its hidden .egstore folder, if a matching one wasn't there already.";
+    public static string GameImportedText => T(
+        "Registered as installed. Game files weren't modified.",
+        "Игра зарегистрирована как установленная. Файлы игры не изменялись.",
+        "Гру зареєстровано як встановлену. Файли гри не змінювалися.");
 
     /// <summary>A failed game: where it stopped and what became of its changes.</summary>
     public static string GameFailedText(ImportStep? step, bool fullyUndone)
     {
         var where = step is { } s
-            ? $"The program stopped while {ImportStepText(s)}."
-            : "A check right before writing this game failed.";
+            ? T($"Stopped while {ImportStepText(s)}.", $"Остановилось на шаге: {ImportStepText(s)}.", $"Зупинилося на кроці: {ImportStepText(s)}.")
+            : T("A check right before writing failed.", "Проверка перед записью не пройдена.", "Перевірка перед записом не пройдена.");
         return where + " " + (fullyUndone
-            ? "Its changes were undone, so for this game the launcher's list is as it was before."
-            : "Some of its changes couldn't be undone automatically, so the launcher's list may be partly changed. "
-              + "This needs fixing: undo this import with the button below.");
+            ? T("Its changes were reverted.", "Изменения для этой игры откатились.", "Зміни для цієї гри скасовано.")
+            : T(
+                $"Some changes couldn't be reverted automatically. Click \"{UndoThisImportButton}\" below.",
+                $"Часть изменений не удалось откатить автоматически. Нажмите «{UndoThisImportButton}» ниже.",
+                $"Частину змін не вдалося відкотити автоматично. Натисніть «{UndoThisImportButton}» нижче."));
     }
 
     public static string GameNotStartedText(ImportOutcome outcome) => outcome == ImportOutcome.Refused
-        ? "Nothing was written for this game, because the import didn't start."
-        : "Nothing was written for this game, because the import stopped before reaching it. You can import it again later.";
+        ? T("Nothing written: the import didn't start.", "Ничего не записано: импорт не запустился.", "Нічого не записано: імпорт не запустився.")
+        : T("Nothing written: stopped on an earlier game. You can import this one later.", "Ничего не записано: импорт остановился раньше. Можно импортировать позже.", "Нічого не записано: імпорт зупинився раніше. Можна імпортувати пізніше.");
 
-    public static string ImportUnexpectedTitle => "Something went wrong during the import";
+    public static string ImportUnexpectedTitle => T("Unexpected error during import", "Сбой во время импорта", "Збій під час імпорту");
 
-    public static string ImportUnexpectedText =>
-        "The program ran into an unexpected problem while importing, so it isn't known exactly what was changed. The "
-        + "program now checks the state again. If the import was left unfinished, this is shown at the top of the "
-        + "window, and the unfinished import will have to be recovered before anything else is imported.";
+    public static string ImportUnexpectedText => T(
+        "An unexpected error happened while importing. Refreshing state now; if anything stayed unfinished, recovery will appear at the top.",
+        "Произошла непредвиденная ошибка. Перепроверяем состояние — если импорт остался незавершённым, сверху появится кнопка восстановления.",
+        "Сталася неочікувана помилка. Перевіряємо стан — якщо імпорт залишився незавершеним, угорі з’явиться кнопка відновлення.");
 
-    public static string LauncherStartHint =>
-        "Start the Epic Games Launcher to see the added games. If an added game shows as installed but doesn't start, "
-        + "close the launcher completely, including its icon next to the clock, and start it again.";
+    public static string LauncherStartHint => T(
+        "Start Epic Games Launcher to see the added games. If a game doesn't launch right away, quit the launcher completely from the icon next to the clock and reopen it.",
+        "Откройте Epic Games Launcher, чтобы увидеть добавленные игры. Если игра не запускается сразу, полностью закройте лаунчер через значок рядом с часами и откройте снова.",
+        "Відкрийте Epic Games Launcher, щоб побачити додані ігри. Якщо гра не запускається одразу, повністю закрийте лаунчер через значок біля годинника й відкрийте знову.");
 
-    public static string LeftoversTitle => "Old folders left over";
+    public static string LeftoversTitle => T("Old folders left over", "Остались старые папки", "Залишилися старі теки");
 
-    public static string LeftoversText =>
-        "The launcher no longer uses these old, unfinished copies, but they are still on the disk and take up space. "
-        + "The import didn't delete or change them. You can move them to the Recycle Bin with the button below, now or "
-        + "later from the import history: first you see exactly which folders would be moved, and nothing happens "
-        + "until you confirm.";
+    public static string LeftoversText => T(
+        "The launcher no longer uses these old copies, but they still take up disk space. You can move them to the Recycle Bin now or later from History.",
+        "Лаунчер больше не использует эти старые копии, но они занимают место на диске. Их можно отправить в Корзину сейчас или позже из Истории.",
+        "Лаунчер більше не використовує ці старі копії, але вони займають місце на диску. Їх можна перемістити до Кошика зараз або пізніше з Історії.");
 
     public static string LeftoverText(string path, int fileCount, long totalBytes, bool isLowerBound)
     {
-        var atLeast = isLowerBound ? "at least " : string.Empty;
-        return $"{path}: {atLeast}{Count(fileCount, "file", "files")}, {atLeast}{FormatSize(totalBytes)}";
+        var atLeast = isLowerBound ? T("at least ", "минимум ", "щонайменше ") : string.Empty;
+        var files = Plural(fileCount, "file", "files", "файл", "файла", "файлов", "файл", "файли", "файлів");
+        return $"{path}: {atLeast}{files}, {atLeast}{FormatSize(totalBytes)}";
     }
 
-    public static string UndoThisImportButton => "Undo this import";
+    public static string UndoThisImportButton => T("Undo this import", "Отменить этот импорт", "Скасувати цей імпорт");
 
-    public static string UndoThisImportText =>
-        "If you change your mind, this import can be undone: the games will show as not installed in the launcher "
-        + "again. The games' own files stay on the disk unchanged; the small file that the import added to each "
-        + "game's hidden .egstore folder is moved to the Recycle Bin.";
+    public static string UndoThisImportText => T(
+        "You can undo this import: games leave the launcher list while your game files stay untouched.",
+        "Этот импорт можно отменить: игры исчезнут из списка лаунчера, а файлы на диске останутся на месте.",
+        "Цей імпорт можна скасувати: ігри зникнуть зі списку лаунчера, а файли на диску залишаться на місці.");
 
     // ---------------------------------------------------------------- Rollback (undo of an import)
 
-    public static string RollbackCheckingTitle => "Checking what can be undone…";
+    public static string RollbackCheckingTitle => T("Checking undo plan…", "Проверяем отмену…", "Перевіряємо план скасування…");
 
-    public static string RollbackCheckingText =>
-        "The program compares its backup with the launcher's current list. Nothing is changed yet.";
+    public static string RollbackCheckingText => T(
+        "Comparing backup with the current launcher list. Nothing is changed yet.",
+        "Сверяем бэкап с текущим списком лаунчера. Пока ничего не меняется.",
+        "Звіряємо бекап із поточним списком лаунчера. Поки нічого не змінюється.");
 
-    public static string RollbackRefusedTitle => "This import can't be undone right now";
+    public static string RollbackRefusedTitle => T("Can't undo right now", "Сейчас отменить нельзя", "Зараз скасувати не можна");
 
     public static string RollbackRefusalText(RollbackRefusalKind kind) => kind switch
     {
-        RollbackRefusalKind.InvalidBackupId =>
-            "This entry of the import history isn't a backup made by this program, so nothing can be undone with it.",
-        RollbackRefusalKind.BackupNotFound =>
-            "The backup of this import no longer exists (old backups are moved to the Recycle Bin after a while), so "
-            + "it can't be undone.",
-        RollbackRefusalKind.JournalInvalid =>
-            "The program's record of this import can't be read, so it can't tell what to undo.",
-        RollbackRefusalKind.BackupCorrupt =>
-            "The backup of this import is damaged: the saved copy doesn't match what was recorded. To be safe, "
-            + "nothing is changed.",
-        RollbackRefusalKind.RegistryMismatch =>
-            "This import was made for another installation of the launcher (another list of installed games), so it "
-            + "can't be undone here.",
-        RollbackRefusalKind.RegistryUnavailable =>
-            "The launcher's list of installed games can't be read right now. Make sure the Epic Games Launcher is "
-            + "installed, then try again.",
-        RollbackRefusalKind.LauncherRunning =>
-            "The Epic Games Launcher is running. While it is open it can change its list at any moment, so the "
-            + "program doesn't change it. Close the launcher with the Close launcher button at the top, then try again.",
-        RollbackRefusalKind.OperationInProgress =>
-            "Another import or undo is running right now, maybe in another window of this program. Wait until it "
-            + "has finished, then try again.",
-        RollbackRefusalKind.SnapshotFailed =>
-            "The program couldn't save a copy of the current state before changing it. Check that there is free disk "
-            + "space, then try again.",
-        RollbackRefusalKind.RegistryChanged =>
-            "The launcher's list of installed games changed while the undo was being prepared. Make sure the "
-            + "launcher is closed, then try again.",
-        RollbackRefusalKind.NotIncomplete =>
-            "This import finished normally, so it isn't treated as an unfinished one.",
-        RollbackRefusalKind.LockUnavailable =>
-            "The program couldn't make sure that no other import or undo runs at the same time. Close other windows "
-            + "of this program and try again.",
-        RollbackRefusalKind.RevisionRepairImpossible =>
-            "A small file that the launcher uses to notice changes is damaged in a way the program can't repair. The "
-            + "technical details describe the problem.",
+        RollbackRefusalKind.InvalidBackupId => T("This history item isn't a valid backup.", "Эта запись не является бэкапом программы.", "Цей запис не є бекапом програми."),
+        RollbackRefusalKind.BackupNotFound => T("The backup for this import no longer exists.", "Бэкап этого импорта уже удалён.", "Бекап цього імпорту вже видалено."),
+        RollbackRefusalKind.JournalInvalid => T("Can't read this import's journal record.", "Журнал этого импорта повреждён и не читается.", "Журнал цього імпорту пошкоджений і не читається."),
+        RollbackRefusalKind.BackupCorrupt => T("The backup is damaged and doesn't match its checksum. Nothing was changed.", "Бэкап повреждён. Для безопасности ничего не изменено.", "Бекап пошкоджено. Задля безпеки нічого не змінено."),
+        RollbackRefusalKind.RegistryMismatch => T("This import belongs to a different launcher installation.", "Этот импорт делался для другой установки лаунчера.", "Цей імпорт виконувався для іншого встановлення лаунчера."),
+        RollbackRefusalKind.RegistryUnavailable => T("Can't read the launcher's installed games list right now.", "Не удаётся прочитать список установленных игр лаунчера.", "Не вдається прочитати список встановлених ігор лаунчера."),
+        RollbackRefusalKind.LauncherRunning => T("Epic Games Launcher is running. Close it first, then try again.", "Epic Games Launcher запущен. Закройте его и повторите попытку.", "Epic Games Launcher запущено. Закрийте його й повторіть спробу."),
+        RollbackRefusalKind.OperationInProgress => T("Another import or undo is already running. Wait until it finishes.", "Уже выполняется другая операция. Подождите завершения.", "Уже виконується інша операція. Зачекайте завершення."),
+        RollbackRefusalKind.SnapshotFailed => T("Couldn't save a safety snapshot before undoing. Check free disk space.", "Не удалось сохранить снимок перед отменой. Проверьте место на диске.", "Не вдалося зберегти знімок перед скасуванням. Перевірте місце на диску."),
+        RollbackRefusalKind.RegistryChanged => T("The launcher list changed while preparing the undo. Make sure the launcher is closed and retry.", "Список игр изменился во время подготовки отмены. Убедитесь, что лаунчер закрыт, и повторите.", "Список ігор змінився під час підготовки скасування. Переконайтеся, що лаунчер закрито, і повторіть."),
+        RollbackRefusalKind.NotIncomplete => T("This import finished normally.", "Этот импорт завершился штатно.", "Цей імпорт завершився нормально."),
+        RollbackRefusalKind.LockUnavailable => T("Couldn't lock the operation. Close other windows of this app and retry.", "Не удалось получить блокировку. Закройте другие окна программы и повторите.", "Не вдалося отримати блокування. Закрийте інші вікна програми та повторіть."),
+        RollbackRefusalKind.RevisionRepairImpossible => T("The launcher's change counter is damaged beyond automatic repair. See technical details.", "Счётчик изменений лаунчера повреждён и не может быть восстановлен автоматически. См. технические детали.", "Лічильник змін лаунчера пошкоджений — відновити його автоматично не вдасться. Див. технічні подробиці."),
         _ => kind.ToString(),
     };
 
-    public static string RollbackConfirmTitle(string timeText) => $"Undo the import of {timeText}?";
+    public static string RollbackConfirmTitle(string timeText) => T($"Undo import from {timeText}?", $"Отменить импорт от {timeText}?", $"Скасувати імпорт від {timeText}?");
 
-    public static string RollbackConfirmText =>
-        "The games of this import will show as not installed in the Epic Games Launcher again. The games' own files "
-        + "stay on the disk unchanged, so you can import them again at any time; the small file that the import "
-        + "added to each game's hidden .egstore folder is moved to the Recycle Bin. Old launcher entries that this "
-        + "import replaced are put back when that is safe. Before changing anything, the program saves another copy "
-        + "of the launcher's current list.";
+    public static string RollbackConfirmText => T(
+        "These games will be removed from the launcher list (the games' own files stay untouched on disk). The small game-name file added inside .egstore moves to the Recycle Bin, replaced entries are restored where safe, and a safety copy is saved first. You can import the games again later.",
+        "Игры уберутся из списка установленных в лаунчере, а их файлы на диске останутся нетронутыми. Служебный файл в .egstore уйдёт в Корзину, заменённые старые записи вернутся на место, если это безопасно, а сначала сохранится снимок. Игры можно будет импортировать снова.",
+        "Ігри буде прибрано зі списку встановлених у лаунчері, а їхні файли на диску залишаться недоторканими. Службовий файл у .egstore буде переміщено до Кошика, замінені старі записи повернуться на місце, якщо це безпечно; перед цим буде збережено знімок. Ігри можна буде імпортувати знову.");
 
-    public static string RollbackKeepLauncherClosedNote =>
-        "Keep the Epic Games Launcher closed until the undo has finished. It takes a few seconds and can't be "
-        + "stopped once it has started.";
+    public static string RollbackKeepLauncherClosedNote => T(
+        "Keep Epic Games Launcher closed until the undo finishes. It can't be stopped halfway.",
+        "Не открывайте Epic Games Launcher до завершения отмены. Остановить её на середине нельзя.",
+        "Не відкривайте Epic Games Launcher до завершення скасування. Зупинити його посередині не можна.");
 
-    public static string RollbackRevisionRepairNote =>
-        "A small file that the launcher uses to notice changes is damaged; it will be repaired as well.";
+    public static string RollbackRevisionRepairNote => T(
+        "The launcher's damaged change counter will also be repaired.",
+        "Повреждённый счётчик изменений лаунчера также будет восстановлен.",
+        "Пошкоджений лічильник змін лаунчера також буде відновлено.");
 
-    public static string RollbackConfirmButton => "Undo import";
+    public static string RollbackConfirmButton => T("Undo import", "Отменить импорт", "Скасувати імпорт");
 
-    public static string NothingToUndoTitle => "Nothing left to undo";
+    public static string NothingToUndoTitle => T("Nothing left to undo", "Отменять нечего", "Немає чого скасовувати");
 
-    public static string NothingToUndoText =>
-        "Everything this import changed has already been undone or was changed since, so nothing will be changed. "
-        + "The list below shows what was found.";
+    public static string NothingToUndoText => T(
+        "Everything from this import was already undone or changed later. Nothing will be modified.",
+        "Все изменения этого импорта уже отменены или перезаписаны позже. Ничего не изменится.",
+        "Усі зміни цього імпорту вже скасовано або перезаписано пізніше. Нічого не зміниться.");
 
     public static string RollbackActionText(RollbackActionKind kind) => kind switch
     {
-        RollbackActionKind.RecycleEntry => "Remove the game from the launcher's list (its entry goes to the Recycle Bin)",
-        RollbackActionKind.RecycleMancpn => "Move the small game-name file this import created to the Recycle Bin",
-        RollbackActionKind.RestoreReplacedEntry => "Put back the launcher's old entry that this import replaced",
-        RollbackActionKind.RecycleTempFile => "Move a temporary file left by the import to the Recycle Bin",
-        RollbackActionKind.SkipGame => "Leave this game as it is",
+        RollbackActionKind.RecycleEntry => T("Remove game from launcher list (move entry to Recycle Bin)", "Убрать игру из списка лаунчера (запись уйдёт в Корзину)", "Прибрати гру зі списку лаунчера (запис буде переміщено до Кошика)"),
+        RollbackActionKind.RecycleMancpn => T("Move created game-name file to Recycle Bin", "Отправить созданный служебный файл игры в Корзину", "Перемістити створений службовий файл гри до Кошика"),
+        RollbackActionKind.RestoreReplacedEntry => T("Restore replaced old launcher entry", "Восстановить заменённую старую запись лаунчера", "Відновити замінений старий запис лаунчера"),
+        RollbackActionKind.RecycleTempFile => T("Move leftover temp file to Recycle Bin", "Отправить временный файл в Корзину", "Перемістити тимчасовий файл до Кошика"),
+        RollbackActionKind.SkipGame => T("Leave game as is", "Оставить игру как есть", "Залишити гру як є"),
         _ => kind.ToString(),
     };
 
     public static string RollbackActionStatusText(RollbackActionStatus status) => status switch
     {
-        RollbackActionStatus.Planned => "Will be done",
-        RollbackActionStatus.Done => "Completed",
-        RollbackActionStatus.Skipped => "Not done (not needed or not safe; see the details)",
-        RollbackActionStatus.Failed => "Couldn't be done",
+        RollbackActionStatus.Planned => T("Will be done", "Запланировано", "Заплановано"),
+        RollbackActionStatus.Done => T("Completed", "Выполнено", "Виконано"),
+        RollbackActionStatus.Skipped => T("Not done (skipped; see technical details)", "Пропущено (см. технические детали)", "Пропущено (див. технічні подробиці)"),
+        RollbackActionStatus.Failed => T("Couldn't be done", "Не удалось выполнить", "Не вдалося виконати"),
         _ => status.ToString(),
     };
 
-    /// <summary>
-    /// The status line of one action of an undo or recovery. Leaving a game as it is (for example a game that was added
-    /// completely and stays in the launcher) is not a problem, so it gets its own calm text instead of "not done".
-    /// </summary>
+    /// <summary>Calm status when leaving a game untouched intentionally.</summary>
     public static string RollbackActionStatusText(RollbackActionKind kind, RollbackActionStatus status) =>
         kind == RollbackActionKind.SkipGame && status == RollbackActionStatus.Skipped
             ? GameLeftAsItIsStatus
             : RollbackActionStatusText(status);
 
-    public static string GameLeftAsItIsStatus => "Nothing is changed for this game; the technical details say why.";
+    public static string GameLeftAsItIsStatus => T(
+        "Left unchanged (see technical details for why).",
+        "Оставлено без изменений (причина в технических деталях).",
+        "Залишено без змін (причина в технічних подробицях).");
 
     /// <summary>One line for a game of an undo: what happens or happened to it as a whole.</summary>
     public static string RollbackGameSummary(IReadOnlyCollection<RollbackActionStatus> statuses, bool isPlan)
     {
         if (statuses.Any(s => s == RollbackActionStatus.Failed))
         {
-            return "Only partly undone";
+            return T("Partly undone", "Отменено частично", "Скасовано частково");
         }
 
         if (statuses.Any(s => s == RollbackActionStatus.Planned))
         {
-            return "Will be undone";
+            return T("Will be undone", "Будет отменено", "Буде скасовано");
         }
 
         if (statuses.Any(s => s == RollbackActionStatus.Done))
         {
-            return "Undone";
+            return T("Undone", "Отменено", "Скасовано");
         }
 
-        return isPlan ? "Nothing to do for this game" : "Left as it is";
+        return isPlan
+            ? T("Nothing to change", "Изменений не требуется", "Змін не потрібно")
+            : T("Left as is", "Оставлено как есть", "Залишено як є");
     }
 
-    public static string RollbackRunningTitle => "Undoing the import…";
+    public static string RollbackRunningTitle => T("Undoing import…", "Отменяем импорт…", "Скасовуємо імпорт…");
 
-    public static string RollbackRunningNote =>
-        "Please wait and don't close the program. The undo takes a few seconds and can't be stopped halfway.";
+    public static string RollbackRunningNote => T(
+        "Please wait and don't close the window until this finishes.",
+        "Подождите и не закрывайте окно до завершения.",
+        "Зачекайте й не закривайте вікно до завершення.");
 
-    public static string RollbackStarting => "Starting the undo…";
+    public static string RollbackStarting => T("Starting undo…", "Запускаем отмену…", "Запускаємо скасування…");
 
     public static string RollbackPhaseText(RollbackPhase phase) => phase switch
     {
-        RollbackPhase.Checking => "Checking the backup and the launcher's list…",
-        RollbackPhase.CopyingRegistry => "Saving a copy of the launcher's current list…",
-        RollbackPhase.UndoingGame => "Undoing a game…",
-        RollbackPhase.UpdatingRevision => "Updating the launcher's change counter…",
-        RollbackPhase.Finishing => "Saving the record of the undo…",
+        RollbackPhase.Checking => T("Checking backup and launcher list…", "Сверяем бэкап и список лаунчера…", "Звіряємо бекап і список лаунчера…"),
+        RollbackPhase.CopyingRegistry => T("Saving safety copy…", "Сохраняем текущее состояние…", "Зберігаємо поточний стан…"),
+        RollbackPhase.UndoingGame => T("Undoing game…", "Отменяем игру…", "Скасовуємо зміни для гри…"),
+        RollbackPhase.UpdatingRevision => T("Updating change counter…", "Обновляем счётчик изменений…", "Оновлюємо лічильник змін…"),
+        RollbackPhase.Finishing => T("Saving undo record…", "Сохраняем запись об отмене…", "Зберігаємо запис про скасування…"),
         _ => phase.ToString(),
     };
 
@@ -503,8 +516,18 @@ public static partial class UiText
             return RollbackPhaseText(progress.Phase);
         }
 
-        var text = $"Undoing {GameName(progress.Title, progress.Directory)} "
-                   + $"({FormatCount(progress.GameNumber)} of {FormatCount(progress.GameCount)})";
+        var counter = _currentLanguage switch
+        {
+            AppLanguage.Ru => $"{FormatCount(progress.GameNumber)} из {FormatCount(progress.GameCount)}",
+            AppLanguage.Uk => $"{FormatCount(progress.GameNumber)} з {FormatCount(progress.GameCount)}",
+            _ => $"{FormatCount(progress.GameNumber)} of {FormatCount(progress.GameCount)}",
+        };
+        var text = _currentLanguage switch
+        {
+            AppLanguage.Ru => $"Отмена {GameName(progress.Title, progress.Directory)} ({counter})",
+            AppLanguage.Uk => $"Скасування {GameName(progress.Title, progress.Directory)} ({counter})",
+            _ => $"Undoing {GameName(progress.Title, progress.Directory)} ({counter})",
+        };
         return progress.Action is { } action
             ? text + ": " + LowerFirst(RollbackActionText(action)) + "…"
             : text + "…";
@@ -518,25 +541,28 @@ public static partial class UiText
 
     public static string RollbackOutcomeTitle(RollbackOutcome outcome) => outcome switch
     {
-        RollbackOutcome.Completed => "The import was undone",
-        RollbackOutcome.Failed => "The import was only partly undone",
-        RollbackOutcome.Refused => "Nothing was undone",
-        RollbackOutcome.DryRun => "Nothing was changed yet",
+        RollbackOutcome.Completed => T("Import undone", "Импорт отменён", "Імпорт скасовано"),
+        RollbackOutcome.Failed => T("Partly undone", "Импорт отменён частично", "Імпорт скасовано частково"),
+        RollbackOutcome.Refused => T("Nothing was undone", "Отмена не выполнена", "Скасування не виконано"),
+        RollbackOutcome.DryRun => T("Nothing changed yet", "Пока ничего не изменено", "Поки нічого не змінено"),
         _ => outcome.ToString(),
     };
 
     public static string RollbackOutcomeText(RollbackOutcome outcome) => outcome switch
     {
-        RollbackOutcome.Completed =>
-            "The games of this import are no longer in the launcher's list of installed games. The games' own files "
-            + "are still on the disk, unchanged. Start the launcher to see the change.",
-        RollbackOutcome.Failed =>
-            "Some changes couldn't be undone; see the list below. Sort out the problem (for example, close a program "
-            + "that uses the file), then undo the import again: only what is still left will be done.",
-        RollbackOutcome.Refused =>
-            "A last check stopped the undo. The launcher's list of installed games wasn't changed. The reason is below.",
-        RollbackOutcome.DryRun =>
-            "The undo was only checked; nothing was changed.",
+        RollbackOutcome.Completed => T(
+            "The games were removed from the launcher list; their files on disk stayed untouched.",
+            "Игры убраны из списка лаунчера; их файлы на диске остались нетронутыми.",
+            "Ігри прибрано зі списку лаунчера; їхні файли на диску залишилися недоторканими."),
+        RollbackOutcome.Failed => T(
+            "Some steps failed (see list below). Fix the blocker and run Undo again to finish remaining items.",
+            "Часть шагов не выполнилась (см. список ниже). Устраните причину и повторите отмену.",
+            "Частина кроків не виконалася (див. список нижче). Усуньте причину й повторіть скасування."),
+        RollbackOutcome.Refused => T(
+            "A final check stopped the undo. Launcher list wasn't changed.",
+            "Финальная проверка остановила отмену. Список лаунчера не изменился.",
+            "Фінальна перевірка зупинила скасування. Список лаунчера не змінився."),
+        RollbackOutcome.DryRun => T("Only checked; nothing was changed.", "Выполнена только проверка; ничего не изменено.", "Виконано лише перевірку; нічого не змінено."),
         _ => outcome.ToString(),
     };
 
@@ -548,130 +574,168 @@ public static partial class UiText
         _ => NotificationSeverity.Info,
     };
 
-    public static string RollbackUnexpectedTitle => "Something went wrong during the undo";
+    public static string RollbackUnexpectedTitle => T("Unexpected error during undo", "Сбой во время отмены", "Збій під час скасування");
 
-    public static string RollbackUnexpectedText =>
-        "The program ran into an unexpected problem during the undo, so it isn't known exactly what was changed. The "
-        + "program now checks the state again and updates the game list and the import history. If the import can "
-        + "still be undone, the import history shows it.";
+    public static string RollbackUnexpectedText => T(
+        "An unexpected error occurred while undoing. Refreshing game list and history now.",
+        "Во время отмены произошла ошибка. Обновляем список игр и историю.",
+        "Під час скасування сталася помилка. Оновлюємо список ігор та історію.");
 
-    public static string RollbackCheckUnexpectedText =>
-        "The program ran into an unexpected problem while checking what can be undone. Nothing was changed. Try "
-        + "again; if it happens again, the technical details will help find the cause.";
+    public static string RollbackCheckUnexpectedText => T(
+        "An unexpected error happened while checking undo plan. Nothing was changed.",
+        "При проверке отмены произошла ошибка. Ничего не изменено.",
+        "Під час перевірки плану скасування сталася помилка. Нічого не змінено.");
 
     // ---------------------------------------------------------------- Import history
 
-    public static string HistoryTitle => "Import history";
+    public static string HistoryTitle => T("History", "История", "Історія");
 
-    public static string HistoryEmptyText => "No imports yet.";
+    public static string HistoryEmptyText => T("No imports yet.", "Импортов пока не было.", "Імпортів ще не було.");
 
-    public static string HistoryItemTitle(string timeText) => $"Import of {timeText}";
+    public static string HistoryItemTitle(string timeText) => T($"Import · {timeText}", $"Импорт · {timeText}", $"Імпорт · {timeText}");
 
     public static string JournalOutcomeText(JournalOutcome outcome) => outcome switch
     {
-        JournalOutcome.BackingUp => "Didn't finish (stopped while making the backup)",
-        JournalOutcome.BackupFailed => "Didn't start: the backup failed, the launcher's list wasn't changed",
-        JournalOutcome.Applying => "Didn't finish (stopped while adding games)",
-        JournalOutcome.Completed => "Finished",
-        JournalOutcome.Failed => "Stopped because of a problem",
+        JournalOutcome.BackingUp => T("Interrupted during backup", "Прерван на создании бэкапа", "Перервано під час створення бекапу"),
+        JournalOutcome.BackupFailed => T("Backup failed (nothing changed)", "Ошибка бэкапа (ничего не изменено)", "Помилка бекапу (нічого не змінено)"),
+        JournalOutcome.Applying => T("Interrupted while adding games", "Прерван во время добавления игр", "Перервано під час додавання ігор"),
+        JournalOutcome.Completed => T("Finished", "Завершён", "Завершено"),
+        JournalOutcome.Failed => T("Stopped with error", "Остановлен с ошибкой", "Зупинено з помилкою"),
         _ => outcome.ToString(),
     };
 
     public static string JournalGameStatusText(JournalGameStatus status) => status switch
     {
-        JournalGameStatus.Planned => "Not started",
-        JournalGameStatus.Imported => "Added to the launcher",
-        JournalGameStatus.Failed => "Not added (something went wrong)",
-        JournalGameStatus.NotStarted => "Not started",
-        JournalGameStatus.Applying => "Was being added when the import stopped",
+        JournalGameStatus.Planned => T("Not started", "Не начато", "Не розпочато"),
+        JournalGameStatus.Imported => T("Added to launcher", "Добавлена в лаунчер", "Додано до лаунчера"),
+        JournalGameStatus.Failed => T("Not added", "Ошибка", "Не додано"),
+        JournalGameStatus.NotStarted => T("Not started", "Не начато", "Не розпочато"),
+        JournalGameStatus.Applying => T("Interrupted mid-write", "Прервано при записи", "Перервано під час запису"),
         _ => status.ToString(),
     };
 
-    public static string HistoryUndoneText(string timeText) => $"Undone on {timeText}";
+    public static string HistoryUndoneText(string timeText) => T($"Undone {timeText}", $"Отменено {timeText}", $"Скасовано {timeText}");
 
-    public static string HistoryUnreadableTitle => "Unreadable record";
+    public static string HistoryUnreadableTitle => T("Unreadable record", "Нечитаемая запись", "Журнал не читається");
 
-    public static string HistoryUnreadableText =>
-        "The program's record of this import can't be read, so it isn't known what it changed and it can't be "
-        + "undone from here.";
+    public static string HistoryUnreadableText => T(
+        "This import record can't be read, so it can't be undone from here.",
+        "Журнал этого импорта не читается, поэтому отменить его отсюда нельзя.",
+        "Журнал цього імпорту не читається, тому скасувати його звідси не можна.");
 
-    public static string HistoryInterruptedText =>
-        "This import didn't finish. See the message about unfinished imports for what to do.";
+    public static string HistoryInterruptedText => T(
+        "This import didn't finish. Use the recovery banner at the top.",
+        "Импорт не завершился. Воспользуйтесь кнопкой восстановления вверху окна.",
+        "Імпорт не завершився. Скористайтеся кнопкою відновлення вгорі вікна.");
 
     public static string HistoryGamesSummary(int added, int total, int undone, int failedNeedsUndo = 0)
     {
         if (added == 0)
         {
             return failedNeedsUndo > 0
-                ? "No games added; partial changes still need to be undone."
-                : "No games added.";
+                ? T("No games added; partial changes need undo.", "Игры не добавлены; остались незавершённые изменения.", "Ігри не додано; залишилися незавершені зміни.")
+                : T("No games added.", "Игры не добавлены.", "Ігри не додано.");
         }
 
-        return $"{FormatCount(added)} of {Count(total, "game", "games")} added"
-               + (undone > 0 ? $", {FormatCount(undone)} undone since" : string.Empty)
-               + (failedNeedsUndo > 0 ? "; partial changes still need to be undone." : ".");
+        return _currentLanguage switch
+        {
+            AppLanguage.Ru => $"Добавлено {FormatCount(added)} из {FormatCount(total)}"
+                              + (undone > 0 ? $", отменено: {FormatCount(undone)}" : string.Empty)
+                              + (failedNeedsUndo > 0 ? "; есть неполные изменения" : string.Empty),
+            AppLanguage.Uk => $"Додано {FormatCount(added)} з {FormatCount(total)}"
+                              + (undone > 0 ? $", скасовано: {FormatCount(undone)}" : string.Empty)
+                              + (failedNeedsUndo > 0 ? "; є неповні зміни" : string.Empty),
+            _ => $"{FormatCount(added)} of {FormatCount(total)} added"
+                 + (undone > 0 ? $", {FormatCount(undone)} undone" : string.Empty)
+                 + (failedNeedsUndo > 0 ? "; partial changes need undo" : string.Empty),
+        };
     }
 
-    public static string? HistoryLeftoversText(int total, int cleanedUp) =>
-        total == 0
-            ? null
-            : $"{Count(total, "old folder", "old folders")} left over"
-              + (cleanedUp == 0 ? ", still on the disk."
-                  : cleanedUp == total ? ", all moved to the Recycle Bin."
-                  : $", {FormatCount(cleanedUp)} moved to the Recycle Bin.");
+    public static string? HistoryLeftoversText(int total, int cleanedUp)
+    {
+        if (total == 0)
+        {
+            return null;
+        }
 
-    public static string UndoButton => "Undo";
+        var folders = Plural(total, "old folder", "old folders", "старая папка", "старые папки", "старых папок", "стара тека", "старі теки", "старих тек");
+        return _currentLanguage switch
+        {
+            AppLanguage.Ru => cleanedUp == 0 ? $"Осталось: {folders} на диске"
+                : cleanedUp == total ? $"Старые папки ({FormatCount(total)}) отправлены в Корзину"
+                : $"Старые папки: {FormatCount(cleanedUp)} из {FormatCount(total)} в Корзине",
+            AppLanguage.Uk => cleanedUp == 0 ? $"Залишилося: {folders} на диску"
+                : cleanedUp == total ? $"Старі теки ({FormatCount(total)}) переміщено до Кошика"
+                : $"Старі теки: {FormatCount(cleanedUp)} з {FormatCount(total)} у Кошику",
+            _ => cleanedUp == 0 ? $"{folders} left on disk"
+                : cleanedUp == total ? $"{folders} moved to Recycle Bin"
+                : $"{folders}: {FormatCount(cleanedUp)} moved to Recycle Bin",
+        };
+    }
 
-    public static string UndoLastImportButton => "Undo last import";
+    public static string UndoButton => T("Undo", "Отменить", "Скасувати");
 
-    public static string LatestUndoableText(string timeText, int gameCount, int partialChangeCount = 0) =>
-        gameCount > 0
-            ? partialChangeCount > 0
-                ? $"Last import that can be undone: {timeText} ({Count(gameCount, "game", "games")}, plus partial changes)."
-                : $"Last import that can be undone: {timeText} ({Count(gameCount, "game", "games")})."
-            : $"Last import that can be undone: {timeText} (partial changes left).";
+    public static string UndoLastImportButton => T("Undo last import", "Отменить прошлый импорт", "Скасувати останній імпорт");
+
+    public static string LatestUndoableText(string timeText, int gameCount, int partialChangeCount = 0)
+    {
+        if (gameCount <= 0)
+        {
+            return T(
+                $"Last undoable: {timeText} (partial changes)",
+                $"Можно отменить: {timeText} (неполные изменения)",
+                $"Можна скасувати: {timeText} (неповні зміни)");
+        }
+
+        var games = Plural(gameCount, "game", "games", "игра", "игры", "игр", "гра", "гри", "ігор");
+        return partialChangeCount > 0
+            ? T($"Last undoable: {timeText} ({games} + partial)", $"Можно отменить: {timeText} ({games} и неполные изменения)", $"Можна скасувати: {timeText} ({games} і неповні зміни)")
+            : T($"Last undoable: {timeText} ({games})", $"Можно отменить: {timeText} ({games})", $"Можна скасувати: {timeText} ({games})");
+    }
 
     public static Notification HistoryLoadFailed(Exception exception) => new(
         NotificationSeverity.Warning,
-        "Couldn't load the import history",
-        "The program couldn't read its records of earlier imports, so they aren't shown and undoing them from the "
-        + "list is unavailable for now. Try loading the history again.",
+        T("Couldn't load import history", "Не удалось загрузить историю", "Не вдалося завантажити історію"),
+        T(
+            "Couldn't read saved import records. Try refreshing History.",
+            "Не удалось прочитать записи прошлых импортов. Попробуйте обновить историю.",
+            "Не вдалося прочитати записи попередніх імпортів. Спробуйте оновити історію."),
         exception.ToString());
 
     // ---------------------------------------------------------------- Technical details (labels; values come from the core)
 
-    public static string DetailFailedStep => "Failed step";
+    public static string DetailFailedStep => T("Failed step", "Шаг с ошибкой", "Крок із помилкою");
 
-    public static string DetailCreated => "Created";
+    public static string DetailCreated => T("Created", "Создано", "Створено");
 
-    public static string DetailRecycled => "Moved to the Recycle Bin";
+    public static string DetailRecycled => T("Moved to Recycle Bin", "В Корзине", "У Кошику");
 
-    public static string DetailNotUndone => "Not undone";
+    public static string DetailNotUndone => T("Not undone", "Не отменено", "Не скасовано");
 
-    public static string DetailNote => "Note";
+    public static string DetailNote => T("Note", "Заметка", "Нотатка");
 
-    public static string DetailRunningProcess => "Running";
+    public static string DetailRunningProcess => T("Running", "Запущено", "Запущено");
 
-    public static string DetailError => "Error";
+    public static string DetailError => T("Error", "Ошибка", "Помилка");
 
-    public static string DetailBackup => "Backup";
+    public static string DetailBackup => T("Backup", "Бэкап", "Бекап");
 
-    public static string DetailBackupFolder => "Backup folder";
+    public static string DetailBackupFolder => T("Backup folder", "Папка бэкапа", "Тека бекапу");
 
-    public static string DetailRecycledTempFile => "Temporary file moved to the Recycle Bin";
+    public static string DetailRecycledTempFile => T("Temp file recycled", "Временный файл в Корзине", "Тимчасовий файл у Кошику");
 
-    public static string DetailUnreadableEntry => "Unreadable entry (left untouched)";
+    public static string DetailUnreadableEntry => T("Unreadable entry (untouched)", "Нечитаемая запись (не тронута)", "Запис не читається (не змінено)");
 
-    public static string DetailUnfinishedImport => "Unfinished import";
+    public static string DetailUnfinishedImport => T("Unfinished import", "Незавершённый импорт", "Незавершений імпорт");
 
-    public static string DetailBackupWithoutRecord => "Backup without a readable record";
+    public static string DetailBackupWithoutRecord => T("Backup without readable record", "Бэкап без читаемого журнала", "Бекап із пошкодженим журналом");
 
-    public static string DetailPreUndoCopy => "Copy made before the undo";
+    public static string DetailPreUndoCopy => T("Pre-undo snapshot", "Снимок до отмены", "Знімок до скасування");
 
     public static string DetailProcess(EpicProcessInfo process) => ProcessText(process);
 
     public static string DetailUnexpectedTrialOutcome(RollbackOutcome outcome) =>
-        TechnicalLine("Unexpected outcome of the trial run", outcome.ToString());
+        TechnicalLine(T("Unexpected check outcome", "Неожиданный итог проверки", "Несподіваний підсумок перевірки"), outcome.ToString());
 
     /// <summary>One action of an undo as a technical line: kind, status, file and the core's reason.</summary>
     public static string DetailRollbackAction(RollbackAction action) =>

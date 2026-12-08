@@ -10,294 +10,680 @@
     xmlns:recovery="using:EgsLibraryImporter.Presentation.Recovery"
     SizeChanged="OnSizeChanged">
 
-    <!--
-        Bindings to functions of Ui take only values that are never null (bool, enum, number): a compiled binding does
-        not call its function when an argument is null. Texts that may be null are bound directly.
-    -->
-    <Grid x:Name="Root">
+    <UserControl.Resources>
+        <!-- Always-visible vertical scrollbar for BannersScroll when 2+ banners overflow: never auto-hides until hover. -->
+        <Style x:Key="BannersVerticalScrollBarStyle" TargetType="ScrollBar">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="MinWidth" Value="14" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid
+                            x:Name="VerticalRoot"
+                            Background="{ThemeResource HcBgBrush}"
+                            BorderBrush="{ThemeResource HcLineBrush}"
+                            BorderThickness="1,0,0,1"
+                            IsHitTestVisible="True">
+                            <Grid.Resources>
+                                <ControlTemplate x:Key="PageRepeatButtonTemplate" TargetType="RepeatButton">
+                                    <Grid Background="Transparent" />
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="ArrowUpButtonTemplate" TargetType="RepeatButton">
+                                    <Grid x:Name="Root" Background="Transparent">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <VisualState.Setters>
+                                                        <Setter Target="Root.Background" Value="{ThemeResource HcBtnSecHoverBrush}" />
+                                                        <Setter Target="Arrow.Foreground" Value="{ThemeResource HcInkBrush}" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <VisualState.Setters>
+                                                        <Setter Target="Root.Background" Value="{ThemeResource HcBtnSecPressedBrush}" />
+                                                        <Setter Target="Arrow.Foreground" Value="{ThemeResource HcInkBrush}" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                        <FontIcon
+                                            x:Name="Arrow"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            FontSize="8"
+                                            Foreground="{ThemeResource HcMutedBrush}"
+                                            Glyph="&#xE70E;" />
+                                    </Grid>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="ArrowDownButtonTemplate" TargetType="RepeatButton">
+                                    <Grid x:Name="Root" Background="Transparent">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <VisualState.Setters>
+                                                        <Setter Target="Root.Background" Value="{ThemeResource HcBtnSecHoverBrush}" />
+                                                        <Setter Target="Arrow.Foreground" Value="{ThemeResource HcInkBrush}" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <VisualState.Setters>
+                                                        <Setter Target="Root.Background" Value="{ThemeResource HcBtnSecPressedBrush}" />
+                                                        <Setter Target="Arrow.Foreground" Value="{ThemeResource HcInkBrush}" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                        <FontIcon
+                                            x:Name="Arrow"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            FontSize="8"
+                                            Foreground="{ThemeResource HcMutedBrush}"
+                                            Glyph="&#xE70D;" />
+                                    </Grid>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="BannerThumbTemplate" TargetType="Thumb">
+                                    <Grid Background="Transparent" Padding="3,1">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <VisualState.Setters>
+                                                        <Setter Target="ThumbVisual.Fill" Value="{ThemeResource HcInkBrush}" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <VisualState.Setters>
+                                                        <Setter Target="ThumbVisual.Fill" Value="{ThemeResource HcInkDeepBrush}" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                        <Rectangle x:Name="ThumbVisual" Fill="{ThemeResource HcMutedBrush}" />
+                                    </Grid>
+                                </ControlTemplate>
+                            </Grid.Resources>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <RepeatButton
+                                x:Name="VerticalSmallDecrease"
+                                Grid.Row="0"
+                                Height="14"
+                                HorizontalAlignment="Stretch"
+                                AllowFocusOnInteraction="False"
+                                Interval="50"
+                                IsTabStop="False"
+                                Template="{StaticResource ArrowUpButtonTemplate}" />
+                            <RepeatButton
+                                x:Name="VerticalLargeDecrease"
+                                Grid.Row="1"
+                                Height="0"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                AllowFocusOnInteraction="False"
+                                Interval="50"
+                                IsTabStop="False"
+                                Template="{StaticResource PageRepeatButtonTemplate}" />
+                            <Thumb
+                                x:Name="VerticalThumb"
+                                Grid.Row="2"
+                                MinHeight="24"
+                                HorizontalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Template="{StaticResource BannerThumbTemplate}" />
+                            <RepeatButton
+                                x:Name="VerticalLargeIncrease"
+                                Grid.Row="3"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                AllowFocusOnInteraction="False"
+                                Interval="50"
+                                IsTabStop="False"
+                                Template="{StaticResource PageRepeatButtonTemplate}" />
+                            <RepeatButton
+                                x:Name="VerticalSmallIncrease"
+                                Grid.Row="4"
+                                Height="14"
+                                HorizontalAlignment="Stretch"
+                                AllowFocusOnInteraction="False"
+                                Interval="50"
+                                IsTabStop="False"
+                                Template="{StaticResource ArrowDownButtonTemplate}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Keeps VerticalScrollBar visible whenever ComputedVerticalScrollBarVisibility is Visible (overflow only). -->
+        <Style x:Key="BannersScrollViewerStyle" TargetType="ScrollViewer" BasedOn="{StaticResource DefaultScrollViewerStyle}">
+            <Setter Property="HorizontalScrollMode" Value="Disabled" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Border
+                            x:Name="Root"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                            <Grid Background="{TemplateBinding Background}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ScrollContentPresenter
+                                    x:Name="ScrollContentPresenter"
+                                    Grid.Column="0"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    Margin="{TemplateBinding Padding}" />
+                                <ScrollBar
+                                    x:Name="VerticalScrollBar"
+                                    Grid.Column="1"
+                                    Style="{StaticResource BannersVerticalScrollBarStyle}"
+                                    IndicatorMode="MouseIndicator"
+                                    IsTabStop="False"
+                                    Maximum="{TemplateBinding ScrollableHeight}"
+                                    Orientation="Vertical"
+                                    Value="{TemplateBinding VerticalOffset}"
+                                    ViewportSize="{TemplateBinding ViewportHeight}"
+                                    Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="Root" Background="{ThemeResource HcBgBrush}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="44" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="28" />
         </Grid.RowDefinitions>
 
-        <!-- ============================================================ Header -->
-        <Grid Padding="16,10,16,6" ColumnSpacing="16" RowSpacing="6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="12">
-                <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{x:Bind text:UiText.AppTitle}" />
-                <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind local:AppShell.VersionText}" />
-            </StackPanel>
-            <!-- The launcher is closed: a short line is enough. -->
-            <StackPanel
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="6"
-                Visibility="{x:Bind local:Ui.Hide(ViewModel.Launcher.IsBannerVisible), Mode=OneWay}">
-                <FontIcon FontSize="14" Glyph="&#xE73E;" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
-                <TextBlock VerticalAlignment="Center" Style="{StaticResource TextStyle}" Text="{x:Bind ViewModel.Launcher.BannerTitle, Mode=OneWay}" />
-            </StackPanel>
-            <!-- Test mode: always in sight, so that a test run can never be mistaken for a real one. -->
-            <Border
-                Grid.Row="1"
-                Grid.ColumnSpan="2"
-                Padding="10,4"
-                Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}"
-                CornerRadius="4"
-                Visibility="{x:Bind local:AppShell.IsTestMode}">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon Margin="0,2,0,0" VerticalAlignment="Top" FontSize="14" Glyph="&#xE946;" Foreground="{ThemeResource SystemFillColorAttentionBrush}" />
-                    <!-- At most two lines (the paths come last); the whole text is in the tooltip. -->
+        <!-- ============================================================ Row 0: Unified Integrated TitleBar -->
+        <Border
+            Grid.Row="0"
+            Background="{ThemeResource HcSurfaceBrush}"
+            BorderBrush="{ThemeResource HcLineBrush}"
+            BorderThickness="0,0,0,1">
+            <Grid Padding="16,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Wordmark + version (version hides below 920px so 760px stays crisp; footer always shows version) -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,14,0">
                     <TextBlock
-                        Grid.Column="1"
-                        MaxLines="2"
-                        Style="{StaticResource SecondaryTextStyle}"
-                        TextTrimming="CharacterEllipsis"
-                        ToolTipService.ToolTip="{x:Bind local:AppShell.TestModeText}">
-                        <Run FontWeight="SemiBold" Text="{x:Bind text:UiText.TestModeTitle}" />
-                        <Run Text="{x:Bind local:AppShell.TestModeText}" />
-                    </TextBlock>
-                </Grid>
-            </Border>
-        </Grid>
+                        VerticalAlignment="Center"
+                        FontFamily="Segoe UI Variable Display, Segoe UI"
+                        FontSize="13"
+                        FontWeight="ExtraBold"
+                        CharacterSpacing="20"
+                        Foreground="{ThemeResource HcInkBrush}"
+                        Text="EGS LIBRARY IMPORTER" />
+                    <TextBlock
+                        x:Name="TitleVersionText"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource HcMonoStyle}"
+                        Text="{x:Bind local:AppShell.VersionText}" />
+                </StackPanel>
 
-        <!-- ============================================================ Banners (at most a part of the height; they scroll) -->
-        <ScrollViewer x:Name="BannersScroll" Grid.Row="1" Padding="16,0" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="8">
-                <!-- What the operation panel waits for: a decision, or the end of a running operation. -->
-                <InfoBar
-                    local:AutoHide.WhenClosed="True"
-                    IsClosable="False"
-                    Severity="Informational"
-                    Title="{x:Bind text:UiText.OperationWaitingTitle}"
-                    Message="{x:Bind text:UiText.OperationWaitingText}"
-                    IsOpen="{x:Bind local:Ui.Any(ViewModel.ImportFlow.IsConfirming, ViewModel.RollbackFlow.IsConfirming, ViewModel.RecoveryFlow.IsConfirming, ViewModel.DismissFlow.IsConfirming, ViewModel.CleanupFlow.IsConfirming, x:False), Mode=OneWay}" />
-                <InfoBar
-                    local:AutoHide.WhenClosed="True"
-                    IsClosable="False"
-                    Severity="Informational"
-                    Title="{x:Bind text:UiText.OperationRunningTitle}"
-                    Message="{x:Bind text:UiText.OperationRunningText}"
-                    IsOpen="{x:Bind local:Ui.Any(ViewModel.ImportFlow.IsRunning, ViewModel.RollbackFlow.IsRunning, ViewModel.RecoveryFlow.IsRunning, ViewModel.DismissFlow.IsRunning, ViewModel.CleanupFlow.IsRunning, ViewModel.FileCheck.IsRunning), Mode=OneWay}" />
+                <!-- Inline flat navigation tabs (D4: RadioButton for UIA state + 2px red underline + bold) -->
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    AutomationProperties.Name="{x:Bind text:UiText.SectionsName}">
+                    <RadioButton
+                        x:Name="GamesNavButton"
+                        GroupName="MainSections"
+                        Style="{StaticResource HcNavTabRadioStyle}"
+                        Checked="OnGamesTabChecked"
+                        Content="{x:Bind text:UiText.GamesSectionTitle}" />
+                    <RadioButton
+                        x:Name="HistoryNavButton"
+                        GroupName="MainSections"
+                        Style="{StaticResource HcNavTabRadioStyle}"
+                        Checked="OnHistoryTabChecked"
+                        Content="{x:Bind text:UiText.HistoryTitle}" />
+                </StackPanel>
 
-                <!-- Then what blocks imports most: unfinished imports could not be checked. -->
-                <InfoBar
-                    local:AutoHide.WhenClosed="True"
-                    IsClosable="False"
-                    IsOpen="{x:Bind ViewModel.InterruptedImports.CheckFailed, Mode=OneWay}"
-                    Severity="Warning"
-                    Title="{x:Bind text:UiText.InterruptedCheckFailedTitle}"
-                    Message="{x:Bind text:UiText.InterruptedCheckFailedText}">
-                    <InfoBar.ActionButton>
+                <!-- Dedicated drag region for custom title bar -->
+                <Grid x:Name="TitleBarDragRegion" Grid.Column="2" Background="Transparent" />
+
+                <!-- Right controls (140px right margin reserves space for native minimize/maximize/close buttons) -->
+                <StackPanel
+                    Grid.Column="3"
+                    Margin="8,0,140,0"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+
+                    <!-- Compact launcher status indicator -->
+                    <Border
+                        Padding="8,4"
+                        Background="{ThemeResource HcBgBrush}"
+                        BorderBrush="{ThemeResource HcLineBrush}"
+                        BorderThickness="1">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Rectangle
+                                Width="6"
+                                Height="6"
+                                Fill="{ThemeResource HcOkBrush}"
+                                Visibility="{x:Bind ViewModel.Launcher.IsConfirmedClosed, Mode=OneWay}" />
+                            <Rectangle
+                                Width="6"
+                                Height="6"
+                                Fill="{ThemeResource HcRedBrush}"
+                                Visibility="{x:Bind ViewModel.Launcher.IsBannerVisible, Mode=OneWay}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                FontWeight="Medium"
+                                Foreground="{ThemeResource HcInkBrush}"
+                                Text="{x:Bind ViewModel.Launcher.BannerTitle, Mode=OneWay}" />
+                            <Button
+                                Style="{StaticResource HcInlineAccentLinkStyle}"
+                                Command="{x:Bind ViewModel.Launcher.RequestCloseCommand}"
+                                Content="{x:Bind text:UiText.CloseLauncherButton}"
+                                ToolTipService.ToolTip="{x:Bind text:UiText.CloseLauncherTip}"
+                                Visibility="{x:Bind ViewModel.Launcher.CanRequestClose, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Language dropdown menu (D1 / B1: Auto / Русский / Українська / English) -->
+                    <DropDownButton
+                        x:Name="LanguageMenuButton"
+                        Style="{StaticResource HcLanguageDropDownStyle}"
+                        IsEnabled="{x:Bind ViewModel.CanChangeLanguage, Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind text:UiText.LanguageSwitcherName}"
+                        ToolTipService.ToolTip="{x:Bind text:UiText.LanguageSwitcherTip}">
+                        <DropDownButton.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <RadioMenuFlyoutItem
+                                    x:Name="LangAutoItem"
+                                    GroupName="AppLanguageGroup"
+                                    Click="OnLangAutoClick"
+                                    Text="{x:Bind text:UiText.LanguageAutoOption}" />
+                                <MenuFlyoutSeparator />
+                                <RadioMenuFlyoutItem
+                                    x:Name="LangRuItem"
+                                    GroupName="AppLanguageGroup"
+                                    Click="OnLangRuClick"
+                                    Text="Русский" />
+                                <RadioMenuFlyoutItem
+                                    x:Name="LangUkItem"
+                                    GroupName="AppLanguageGroup"
+                                    Click="OnLangUkClick"
+                                    Text="Українська" />
+                                <RadioMenuFlyoutItem
+                                    x:Name="LangEnItem"
+                                    GroupName="AppLanguageGroup"
+                                    Click="OnLangEnClick"
+                                    Text="English" />
+                            </MenuFlyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================ Row 1: Focused Blocker & Alert Strips -->
+        <ScrollViewer x:Name="BannersScroll" Grid.Row="1" Style="{StaticResource BannersScrollViewerStyle}">
+            <StackPanel>
+                <!-- Test mode strip -->
+                <Border
+                    Background="{ThemeResource HcSurfaceAltBrush}"
+                    BorderBrush="{ThemeResource HcLineBrush}"
+                    BorderThickness="0,0,0,1"
+                    Visibility="{x:Bind local:AppShell.IsTestMode}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{ThemeResource HcWarnBrush}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Padding="14,6"
+                            MaxLines="2"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTipService.ToolTip="{x:Bind local:AppShell.TestModeText}">
+                            <Run FontFamily="Cascadia Mono, Consolas" FontWeight="Bold" Text="{x:Bind text:UiText.TestModeTitle}" />
+                            <Run Text=" " />
+                            <Run Text="{x:Bind local:AppShell.TestModeText}" />
+                        </TextBlock>
+                    </Grid>
+                </Border>
+
+                <!-- Unfinished imports check failed -->
+                <Border
+                    Background="{ThemeResource HcSurfaceAltBrush}"
+                    BorderBrush="{ThemeResource HcLineBrush}"
+                    BorderThickness="0,0,0,1"
+                    Visibility="{x:Bind ViewModel.InterruptedImports.CheckFailed, Mode=OneWay}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{ThemeResource HcWarnBrush}" />
+                        <StackPanel Grid.Column="1" Padding="14,8" Spacing="2">
+                            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.InterruptedCheckFailedTitle}" />
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.InterruptedCheckFailedText}" />
+                        </StackPanel>
                         <Button
+                            Grid.Column="2"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource HcSecondaryButtonStyle}"
                             Command="{x:Bind ViewModel.InterruptedImports.RefreshCommand}"
                             Content="{x:Bind text:UiText.CheckInterruptedAgainButton}"
                             ToolTipService.ToolTip="{x:Bind text:UiText.CheckInterruptedAgainTip}" />
-                    </InfoBar.ActionButton>
-                </InfoBar>
+                    </Grid>
+                </Border>
 
-                <!-- Unfinished imports and backups without a readable record: one entry each, with its action. -->
+                <!-- Unfinished imports needing recovery or unreadable backup dismissal -->
                 <ItemsControl
-                    Margin="0,0,0,-8"
                     IsTabStop="False"
                     ItemsSource="{x:Bind ViewModel.InterruptedImports.Items}"
                     Visibility="{x:Bind ViewModel.InterruptedImports.HasItems, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="recovery:InterruptedImportItem">
-                            <InfoBar
-                                Margin="0,0,0,8"
-                                Style="{StaticResource PanelInfoBarStyle}"
-                                Title="{x:Bind Title}"
-                                Message="{x:Bind Message}"
-                                Severity="{x:Bind local:Ui.InterruptedSeverity(Kind)}">
-                                <StackPanel Margin="0,0,0,10" Orientation="Horizontal" Spacing="8">
-                                    <Button
-                                        Command="{x:Bind local:AppShell.Main.RecoverCommand}"
-                                        CommandParameter="{x:Bind}"
-                                        Content="{x:Bind ActionButtonText}"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        ToolTipService.ToolTip="{x:Bind text:UiText.RecoverTip}"
-                                        Visibility="{x:Bind CanRecover}" />
-                                    <Button
-                                        Command="{x:Bind local:AppShell.Main.DismissBackupCommand}"
-                                        CommandParameter="{x:Bind}"
-                                        Content="{x:Bind ActionButtonText}"
-                                        ToolTipService.ToolTip="{x:Bind text:UiText.DismissBackupTip}"
-                                        Visibility="{x:Bind CanDismiss}" />
-                                    <controls:DetailsButton Text="{x:Bind Details}" />
-                                </StackPanel>
-                            </InfoBar>
+                            <Border
+                                Background="{ThemeResource HcSurfaceAltBrush}"
+                                BorderBrush="{ThemeResource HcLineBrush}"
+                                BorderThickness="0,0,0,1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="3" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{ThemeResource HcRedBrush}" Visibility="{x:Bind local:Ui.ShowInterruptedError(Kind)}" />
+                                    <Border Background="{ThemeResource HcWarnBrush}" Visibility="{x:Bind local:Ui.ShowInterruptedWarning(Kind)}" />
+                                    <StackPanel Grid.Column="1" Padding="14,8" Spacing="2">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Message}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0,0,16,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                                        <Button
+                                            Style="{StaticResource HcPrimaryButtonStyle}"
+                                            Command="{x:Bind local:AppShell.Main.RecoverCommand}"
+                                            CommandParameter="{x:Bind}"
+                                            Content="{x:Bind ActionButtonText}"
+                                            ToolTipService.ToolTip="{x:Bind text:UiText.RecoverTip}"
+                                            Visibility="{x:Bind CanRecover}" />
+                                        <Button
+                                            Style="{StaticResource HcSecondaryButtonStyle}"
+                                            Command="{x:Bind local:AppShell.Main.DismissBackupCommand}"
+                                            CommandParameter="{x:Bind}"
+                                            Content="{x:Bind ActionButtonText}"
+                                            ToolTipService.ToolTip="{x:Bind text:UiText.DismissBackupTip}"
+                                            Visibility="{x:Bind CanDismiss}" />
+                                        <controls:DetailsButton Text="{x:Bind Details}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- The launcher: running, not checked, check failed, closing; the confirmation of closing it. -->
-                <InfoBar
+                <!-- Launcher running / check failed / close confirmation (single compact strip) -->
+                <Border
                     x:Name="LauncherBanner"
-                    local:AutoHide.WhenClosed="True"
-                    IsClosable="False"
-                    IsOpen="{x:Bind ViewModel.Launcher.IsBannerVisible, Mode=OneWay}"
-                    Title="{x:Bind ViewModel.Launcher.BannerTitle, Mode=OneWay}"
-                    Message="{x:Bind ViewModel.Launcher.BannerText, Mode=OneWay}"
-                    Severity="{x:Bind local:Ui.Severity(ViewModel.Launcher.BannerSeverity), Mode=OneWay}">
-                    <StackPanel Margin="0,0,0,10" Spacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind local:Ui.Hide(ViewModel.Launcher.IsConfirmingClose), Mode=OneWay}">
+                    Background="{ThemeResource HcSurfaceAltBrush}"
+                    BorderBrush="{ThemeResource HcLineBrush}"
+                    BorderThickness="0,0,0,1"
+                    Visibility="{x:Bind ViewModel.Launcher.IsBannerVisible, Mode=OneWay}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{ThemeResource HcRedBrush}" />
+
+                        <!-- Standard running / check-failed message -->
+                        <StackPanel
+                            Grid.Column="1"
+                            Padding="14,8"
+                            Spacing="2"
+                            Visibility="{x:Bind local:Ui.Hide(ViewModel.Launcher.IsConfirmingClose), Mode=OneWay}">
+                            <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind ViewModel.Launcher.BannerText, Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="2"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Visibility="{x:Bind local:Ui.Hide(ViewModel.Launcher.IsConfirmingClose), Mode=OneWay}">
                             <Button
+                                Style="{StaticResource HcDarkButtonStyle}"
                                 Command="{x:Bind ViewModel.Launcher.RequestCloseCommand}"
                                 Content="{x:Bind text:UiText.CloseLauncherButton}"
                                 ToolTipService.ToolTip="{x:Bind text:UiText.CloseLauncherTip}"
                                 Visibility="{x:Bind ViewModel.Launcher.IsRunning, Mode=OneWay}" />
                             <Button
+                                Style="{StaticResource HcSubtleButtonStyle}"
                                 Command="{x:Bind ViewModel.Launcher.RefreshCommand}"
                                 Content="{x:Bind text:UiText.CheckLauncherAgainButton}"
                                 ToolTipService.ToolTip="{x:Bind text:UiText.CheckLauncherAgainTip}" />
                             <controls:DetailsButton Text="{x:Bind ViewModel.Launcher.BannerDetails, Mode=OneWay}" />
                         </StackPanel>
-                        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.Launcher.IsConfirmingClose, Mode=OneWay}">
+
+                        <!-- Inline close confirmation -->
+                        <StackPanel
+                            Grid.Column="1"
+                            Padding="14,8"
+                            Spacing="2"
+                            Visibility="{x:Bind ViewModel.Launcher.IsConfirmingClose, Mode=OneWay}">
                             <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind ViewModel.Launcher.ConfirmationTitle}" />
-                            <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind ViewModel.Launcher.ConfirmationText}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button
-                                    Command="{x:Bind ViewModel.Launcher.ConfirmCloseCommand}"
-                                    Content="{x:Bind text:UiText.LauncherConfirmButton}"
-                                    Style="{StaticResource AccentButtonStyle}"
-                                    ToolTipService.ToolTip="{x:Bind text:UiText.ConfirmCloseLauncherTip}" />
-                                <Button
-                                    Command="{x:Bind ViewModel.Launcher.CancelCloseCommand}"
-                                    Content="{x:Bind text:UiText.LauncherCancelButton}"
-                                    ToolTipService.ToolTip="{x:Bind text:UiText.KeepLauncherOpenTip}" />
-                            </StackPanel>
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Launcher.ConfirmationText}" />
                         </StackPanel>
-                    </StackPanel>
-                </InfoBar>
+                        <StackPanel
+                            Grid.Column="2"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Visibility="{x:Bind ViewModel.Launcher.IsConfirmingClose, Mode=OneWay}">
+                            <Button
+                                Style="{StaticResource HcPrimaryButtonStyle}"
+                                Command="{x:Bind ViewModel.Launcher.ConfirmCloseCommand}"
+                                Content="{x:Bind text:UiText.LauncherConfirmButton}"
+                                ToolTipService.ToolTip="{x:Bind text:UiText.ConfirmCloseLauncherTip}" />
+                            <Button
+                                Style="{StaticResource HcSubtleButtonStyle}"
+                                Command="{x:Bind ViewModel.Launcher.CancelCloseCommand}"
+                                Content="{x:Bind text:UiText.LauncherCancelButton}"
+                                ToolTipService.ToolTip="{x:Bind text:UiText.KeepLauncherOpenTip}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                <!-- The outcome of closing the launcher, until it is dismissed. -->
-                <InfoBar
-                    local:AutoHide.WhenClosed="True"
-                    IsClosable="True"
-                    IsOpen="{x:Bind ViewModel.Launcher.HasCloseResult, Mode=OneWay}"
-                    Title="{x:Bind ViewModel.Launcher.CloseResultTitle, Mode=OneWay}"
-                    Message="{x:Bind ViewModel.Launcher.CloseResultMessage, Mode=OneWay}"
-                    Severity="{x:Bind local:Ui.Severity(ViewModel.Launcher.CloseResultSeverity), Mode=OneWay}"
-                    CloseButtonCommand="{x:Bind ViewModel.Launcher.DismissCloseResultCommand}">
-                    <controls:DetailsButton Margin="0,0,0,10" Text="{x:Bind ViewModel.Launcher.CloseResultDetails, Mode=OneWay}" />
-                </InfoBar>
+                <!-- Outcome of closing launcher (dismissible flat strip) -->
+                <Border
+                    Background="{ThemeResource HcSurfaceAltBrush}"
+                    BorderBrush="{ThemeResource HcLineBrush}"
+                    BorderThickness="0,0,0,1"
+                    Visibility="{x:Bind ViewModel.Launcher.HasCloseResult, Mode=OneWay}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{ThemeResource HcOkBrush}" Visibility="{x:Bind local:Ui.ShowSeveritySuccess(ViewModel.Launcher.CloseResultSeverity), Mode=OneWay}" />
+                        <Border Background="{ThemeResource HcWarnBrush}" Visibility="{x:Bind local:Ui.ShowSeverityWarning(ViewModel.Launcher.CloseResultSeverity), Mode=OneWay}" />
+                        <Border Background="{ThemeResource HcRedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityError(ViewModel.Launcher.CloseResultSeverity), Mode=OneWay}" />
+                        <Border Background="{ThemeResource HcMutedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityInfo(ViewModel.Launcher.CloseResultSeverity), Mode=OneWay}" />
+                        <StackPanel Grid.Column="1" Padding="14,8" Spacing="2">
+                            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind ViewModel.Launcher.CloseResultTitle, Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Launcher.CloseResultMessage, Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                            <controls:DetailsButton Text="{x:Bind ViewModel.Launcher.CloseResultDetails, Mode=OneWay}" />
+                            <Button
+                                Style="{StaticResource HcSubtleButtonStyle}"
+                                BorderThickness="0"
+                                Padding="8,4"
+                                AutomationProperties.Name="{x:Bind text:UiText.DismissMessageName}"
+                                Command="{x:Bind ViewModel.Launcher.DismissCloseResultCommand}"
+                                Content="&#x2715;" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                <!-- Messages for the user: each can be dismissed. -->
-                <ItemsControl
-                    Margin="0,0,0,-8"
-                    IsTabStop="False"
-                    ItemTemplate="{StaticResource NotificationTemplate}"
-                    ItemsSource="{x:Bind ViewModel.Notifications.Items}"
-                    Visibility="{x:Bind ViewModel.Notifications.HasItems, Mode=OneWay}" />
-                <Button
-                    Command="{x:Bind ViewModel.Notifications.ClearCommand}"
-                    Content="{x:Bind text:UiText.ClearMessagesButton}"
-                    ToolTipService.ToolTip="{x:Bind text:UiText.ClearMessagesTip}"
-                    Visibility="{x:Bind ViewModel.Notifications.HasItems, Mode=OneWay}" />
+                <!-- User notifications -->
+                <StackPanel
+                    Padding="16,8,16,4"
+                    Spacing="4"
+                    Visibility="{x:Bind ViewModel.Notifications.HasItems, Mode=OneWay}">
+                    <ItemsControl
+                        IsTabStop="False"
+                        ItemTemplate="{StaticResource NotificationTemplate}"
+                        ItemsSource="{x:Bind ViewModel.Notifications.Items}" />
+                    <Button
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource HcSubtleButtonStyle}"
+                        Padding="10,4"
+                        Command="{x:Bind ViewModel.Notifications.ClearCommand}"
+                        Content="{x:Bind text:UiText.ClearMessagesButton}"
+                        ToolTipService.ToolTip="{x:Bind text:UiText.ClearMessagesTip}" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
-        <!-- ============================================================ Sections and, to the right, the operation panel -->
-        <Grid
-            x:Name="MainArea"
-            Grid.Row="3"
-            Padding="16,6,16,8"
-            ColumnSpacing="12">
+        <!-- ============================================================ Row 2: Active Section + Contextual Operation Drawer -->
+        <Grid x:Name="MainArea" Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Grid RowSpacing="4">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <SelectorBar x:Name="Sections" AutomationProperties.Name="{x:Bind text:UiText.SectionsName}">
-                    <SelectorBarItem x:Name="GamesTab" IsSelected="True" Text="{x:Bind text:UiText.GamesSectionTitle}" />
-                    <SelectorBarItem x:Name="HistoryTab" Text="{x:Bind text:UiText.HistoryTitle}" />
-                </SelectorBar>
-                <views:GamesView x:Name="GamesSection" Grid.Row="1" Visibility="{x:Bind GamesTab.IsSelected, Mode=OneWay}" />
-                <views:HistoryView Grid.Row="1" Visibility="{x:Bind HistoryTab.IsSelected, Mode=OneWay}" />
+            <Grid Grid.Column="0">
+                <views:GamesView x:Name="GamesSection" />
+                <views:HistoryView x:Name="HistorySection" Visibility="Collapsed" />
             </Grid>
 
-            <!-- One panel for the whole window: the operation shown now (import, undo, recovery, backup folder, old folders, file check). -->
+            <!-- Contextual Operation Drawer: replaces right-hand inspector while active (never 3 columns). -->
             <Border
                 x:Name="OperationPanelHost"
                 Grid.Column="1"
-                Width="460"
-                Padding="0"
-                Style="{StaticResource CardStyle}"
-                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
-                BorderThickness="2"
+                Width="420"
+                Background="{ThemeResource HcBgBrush}"
+                BorderBrush="{ThemeResource HcLineBrush}"
+                BorderThickness="1,0,0,0"
                 AutomationProperties.Name="{x:Bind text:UiText.OperationPanelName}"
-                Visibility="{x:Bind local:Ui.ShowAny(ViewModel.ImportFlow.IsActive, ViewModel.RollbackFlow.IsActive, ViewModel.RecoveryFlow.IsActive, ViewModel.DismissFlow.IsActive, ViewModel.CleanupFlow.IsActive, ViewModel.FileCheck.IsActive), Mode=OneWay}">
-                <!-- A tab stop of its own: the window moves the focus here when the panel opens or an operation runs, so that
-                     keyboard and screen reader users land where a decision or a result is waiting; arrows scroll it. -->
-                <ScrollViewer
-                    x:Name="OperationScroll"
-                    Padding="16"
-                    IsTabStop="True"
-                    AutomationProperties.Name="{x:Bind text:UiText.OperationPanelName}"
-                    VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <views:ImportPanel Visibility="{x:Bind ViewModel.ImportFlow.IsActive, Mode=OneWay}" />
-                        <views:RollbackPanel Visibility="{x:Bind ViewModel.RollbackFlow.IsActive, Mode=OneWay}" />
-                        <views:RecoveryPanel Visibility="{x:Bind ViewModel.RecoveryFlow.IsActive, Mode=OneWay}" />
-                        <views:DismissPanel Visibility="{x:Bind ViewModel.DismissFlow.IsActive, Mode=OneWay}" />
-                        <views:CleanupPanel Visibility="{x:Bind ViewModel.CleanupFlow.IsActive, Mode=OneWay}" />
-                        <views:FileCheckPanel Visibility="{x:Bind ViewModel.FileCheck.IsActive, Mode=OneWay}" />
-                    </StackPanel>
-                </ScrollViewer>
+                Visibility="{x:Bind ViewModel.IsOperationActive, Mode=OneWay}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="3" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="{ThemeResource HcLineStrongBrush}" />
+                    <ScrollViewer
+                        x:Name="OperationScroll"
+                        Grid.Row="1"
+                        Padding="20,16"
+                        IsTabStop="True"
+                        AutomationProperties.Name="{x:Bind text:UiText.OperationPanelName}"
+                        VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <views:ImportPanel Visibility="{x:Bind ViewModel.ImportFlow.IsActive, Mode=OneWay}" />
+                            <views:RollbackPanel Visibility="{x:Bind ViewModel.RollbackFlow.IsActive, Mode=OneWay}" />
+                            <views:RecoveryPanel Visibility="{x:Bind ViewModel.RecoveryFlow.IsActive, Mode=OneWay}" />
+                            <views:DismissPanel Visibility="{x:Bind ViewModel.DismissFlow.IsActive, Mode=OneWay}" />
+                            <views:CleanupPanel Visibility="{x:Bind ViewModel.CleanupFlow.IsActive, Mode=OneWay}" />
+                            <views:FileCheckPanel Visibility="{x:Bind ViewModel.FileCheck.IsActive, Mode=OneWay}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </Border>
         </Grid>
 
-        <!-- ============================================================ The window can't be closed yet -->
-        <InfoBar
-            x:Name="CloseBlockedBar"
-            Grid.Row="4"
-            Margin="16,0,16,8"
-            local:AutoHide.WhenClosed="True"
-            IsClosable="True"
-            IsOpen="False"
-            Severity="Warning"
-            Title="{x:Bind text:UiText.CloseBlockedTitle}"
-            Message="{x:Bind text:UiText.CloseBlockedText}" />
-
-        <!-- ============================================================ Status line: what the program does now -->
+        <!-- ============================================================ Row 3: Close-blocked warning -->
         <Border
-            Grid.Row="5"
-            Padding="16,6"
-            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            x:Name="CloseBlockedBar"
+            Grid.Row="3"
+            Visibility="Collapsed"
+            Background="{ThemeResource HcSurfaceAltBrush}"
+            BorderBrush="{ThemeResource HcLineBrush}"
             BorderThickness="0,1,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <ProgressRing
-                    Width="16"
-                    Height="16"
-                    AutomationProperties.Name="{x:Bind text:UiText.BusyIndicatorName}"
-                    IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
-                <TextBlock
-                    x:Name="StatusText"
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{ThemeResource HcRedBrush}" />
+                <StackPanel Grid.Column="1" Padding="14,8" Spacing="2">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.CloseBlockedTitle}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.CloseBlockedText}" />
+                </StackPanel>
+                <Button
+                    Grid.Column="2"
+                    Margin="0,0,12,0"
                     VerticalAlignment="Center"
-                    Style="{StaticResource TextStyle}"
-                    Text="{x:Bind ViewModel.StatusLine, Mode=OneWay}" />
-            </StackPanel>
+                    Style="{StaticResource HcSubtleButtonStyle}"
+                    BorderThickness="0"
+                    AutomationProperties.Name="{x:Bind text:UiText.DismissMessageName}"
+                    Click="OnDismissCloseBlockedClick"
+                    Content="&#x2715;" />
+            </Grid>
+        </Border>
+
+        <!-- ============================================================ Row 4: Minimal Mono Status Footer -->
+        <Border
+            Grid.Row="4"
+            Padding="16,0"
+            Background="{ThemeResource HcBgBrush}"
+            BorderBrush="{ThemeResource HcLineBrush}"
+            BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <ProgressRing
+                        Width="12"
+                        Height="12"
+                        AutomationProperties.Name="{x:Bind text:UiText.BusyIndicatorName}"
+                        IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                    <TextBlock
+                        x:Name="StatusText"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource HcMonoStyle}"
+                        Text="{x:Bind ViewModel.StatusLine, Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource HcMonoStyle}"
+                    Text="{x:Bind local:AppShell.VersionText}" />
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

@@ -128,6 +128,11 @@ public sealed class JsonUserSettingsStore : IUserSettingsStore
             }
 
             writer.WriteEndArray();
+            if (Text.AppLanguages.TryParse(settings.Language, out var parsedLang))
+            {
+                writer.WriteString("language", Text.AppLanguages.ToCode(parsedLang));
+            }
+
             writer.WriteEndObject();
         }
 
@@ -182,7 +187,17 @@ public sealed class JsonUserSettingsStore : IUserSettingsStore
             }
         }
 
-        return new UserSettings { ScanFolders = folders };
+        string? language = null;
+        if (root.TryGetProperty("language", out var langProp) && langProp.ValueKind == JsonValueKind.String)
+        {
+            var raw = langProp.GetString();
+            if (Text.AppLanguages.TryParse(raw, out var parsed))
+            {
+                language = Text.AppLanguages.ToCode(parsed);
+            }
+        }
+
+        return new UserSettings { ScanFolders = folders, Language = language };
     }
 
     private static bool IsValidUtf16(string? text)

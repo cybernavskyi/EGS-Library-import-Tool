@@ -4,10 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Window.SystemBackdrop>
-        <MicaBackdrop />
-    </Window.SystemBackdrop>
-
-    <!-- The main view, or the start-up error view, is put here by the code of the window. -->
-    <Grid x:Name="Host" />
+    <!-- Flat editorial surface (DESIGN.md: zero glass/Mica blur). -->
+    <Grid x:Name="Host" Background="{ThemeResource HcBgBrush}" />
 </Window>

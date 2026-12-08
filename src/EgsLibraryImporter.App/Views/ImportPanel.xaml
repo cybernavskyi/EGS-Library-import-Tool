@@ -8,63 +8,78 @@
     xmlns:text="using:EgsLibraryImporter.Presentation.Text"
     xmlns:importing="using:EgsLibraryImporter.Presentation.Importing">
 
-    <!-- Importing the selected games: plan, confirmation, the import and its result. -->
-    <StackPanel Spacing="12">
-        <InfoBar
-            Style="{StaticResource PanelInfoBarStyle}"
+    <StackPanel Spacing="16">
+        <!-- Semantic operation status header (D1 + E1) -->
+        <controls:OperationStatusHeader
+            Kicker="{x:Bind text:UiText.OpKickerImport}"
             Title="{x:Bind Flow.StatusTitle, Mode=OneWay}"
             Message="{x:Bind Flow.StatusText, Mode=OneWay}"
-            Severity="{x:Bind local:Ui.Severity(Flow.StatusSeverity), Mode=OneWay}" />
+            Severity="{x:Bind Flow.StatusSeverity, Mode=OneWay}" />
 
-        <ProgressBar AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" IsIndeterminate="{x:Bind Flow.IsPlanning, Mode=OneWay}" Visibility="{x:Bind Flow.IsPlanning, Mode=OneWay}" />
+        <ProgressBar Height="2" AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" IsIndeterminate="{x:Bind Flow.IsPlanning, Mode=OneWay}" Visibility="{x:Bind Flow.IsPlanning, Mode=OneWay}" />
 
         <!-- ============================================================ Confirmation -->
-        <StackPanel Spacing="12" Visibility="{x:Bind Flow.IsConfirming, Mode=OneWay}">
-            <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.ShowCount(Flow.PlannedGames.Count), Mode=OneWay}">
-                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.PlannedGamesLabel}" />
-                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.PlannedGames, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="importing:ImportPlanGameItem">
-                            <StackPanel Margin="0,4" Spacing="2">
-                                <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind Title}" />
-                                <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
-                                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind ReplacementNotes}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+        <StackPanel Spacing="14" Visibility="{x:Bind Flow.IsConfirming, Mode=OneWay}">
+            <StackPanel Spacing="6" Visibility="{x:Bind local:Ui.ShowCount(Flow.PlannedGames.Count), Mode=OneWay}">
+                <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.PlannedGamesLabel}" />
+                <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.PlannedGames, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="importing:ImportPlanGameItem">
+                                <Border Padding="12,8" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                                        <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
+                                        <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind ReplacementNotes}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
             </StackPanel>
 
-            <StackPanel Spacing="4" Visibility="{x:Bind Flow.HasRejectedGames, Mode=OneWay}">
-                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Flow.RejectedHeader}" />
-                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.RejectedGames, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="importing:ImportRejectedGameItem">
-                            <StackPanel Margin="0,4" Spacing="2">
-                                <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind Title}" />
-                                <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
-                                <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Reason}" />
-                                <controls:TechnicalDetails Header="{x:Bind text:UiText.GameTechnicalDetailsHeader}" Text="{x:Bind Details}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            <StackPanel Spacing="6" Visibility="{x:Bind Flow.HasRejectedGames, Mode=OneWay}">
+                <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind Flow.RejectedHeader}" />
+                <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.RejectedGames, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="importing:ImportRejectedGameItem">
+                                <Border Padding="12,8" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                                        <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
+                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Reason}" />
+                                        <controls:TechnicalDetails Header="{x:Bind text:UiText.GameTechnicalDetailsHeader}" Text="{x:Bind Details}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
             </StackPanel>
 
-            <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToImport), Mode=OneWay}">
-                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.ConfirmNotesLabel}" />
-                <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind Flow.ConfirmationNotes}" />
-            </StackPanel>
+            <Border Style="{StaticResource HcCalloutStyle}" Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToImport), Mode=OneWay}">
+                <StackPanel Spacing="6">
+                    <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.ConfirmNotesLabel}" />
+                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind Flow.ConfirmationNotes}" />
+                </StackPanel>
+            </Border>
 
-            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource ReasonTextStyle}" Text="{x:Bind Flow.ConfirmUnavailableReason, Mode=OneWay}" />
+            <TextBlock
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="{x:Bind text:UiText.NothingChangedUntilConfirmNote}"
+                Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToImport), Mode=OneWay}" />
+            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource ReasonTextStyle}" Foreground="{ThemeResource HcRedTextBrush}" Text="{x:Bind Flow.ConfirmUnavailableReason, Mode=OneWay}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button
+                    Style="{StaticResource HcPrimaryButtonStyle}"
                     Command="{x:Bind Flow.ConfirmCommand}"
                     Content="{x:Bind Flow.ConfirmButtonText}"
-                    Style="{StaticResource AccentButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind text:UiText.ConfirmImportTip}"
                     Visibility="{x:Bind local:Ui.Hide(Flow.HasNothingToImport), Mode=OneWay}" />
                 <Button
+                    Style="{StaticResource HcSubtleButtonStyle}"
                     Command="{x:Bind Flow.CancelCommand}"
                     Content="{x:Bind Flow.CancelButtonText}"
                     ToolTipService.ToolTip="{x:Bind text:UiText.CancelOperationTip}" />
@@ -72,63 +87,68 @@
         </StackPanel>
 
         <!-- ============================================================ Progress -->
-        <StackPanel Spacing="6" Visibility="{x:Bind Flow.IsRunning, Mode=OneWay}">
-            <ProgressBar AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" Maximum="1" Value="{x:Bind Flow.ProgressFraction, Mode=OneWay}" />
+        <StackPanel Spacing="8" Visibility="{x:Bind Flow.IsRunning, Mode=OneWay}">
+            <ProgressBar Height="3" AutomationProperties.Name="{x:Bind text:UiText.ProgressName}" Maximum="1" Value="{x:Bind Flow.ProgressFraction, Mode=OneWay}" />
             <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Flow.ProgressText, Mode=OneWay}" />
             <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.ProgressNote, Mode=OneWay}" />
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <FontIcon FontSize="12" Glyph="&#xE72E;" />
-                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.CannotStopNote}" />
-            </StackPanel>
+            <TextBlock Style="{StaticResource HcMonoStyle}" Text="{x:Bind text:UiText.CannotStopNote}" />
         </StackPanel>
 
         <!-- ============================================================ Result -->
-        <StackPanel Spacing="12" Visibility="{x:Bind Flow.IsFinished, Mode=OneWay}">
+        <StackPanel Spacing="14" Visibility="{x:Bind Flow.IsFinished, Mode=OneWay}">
             <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource TextStyle}" Text="{x:Bind Flow.RefusalText, Mode=OneWay}" />
 
-            <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.ShowCount(Flow.GameResults.Count), Mode=OneWay}">
-                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.WhatHappenedLabel}" />
-                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.GameResults, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="importing:ImportGameResultItem">
-                            <StackPanel Margin="0,4" Spacing="2">
-                                <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind Title}" />
-                                <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind StatusText}" />
-                                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Explanation}" />
-                                <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
-                                <controls:TechnicalDetails Header="{x:Bind text:UiText.GameTechnicalDetailsHeader}" Text="{x:Bind Details}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            <StackPanel Spacing="6" Visibility="{x:Bind local:Ui.ShowCount(Flow.GameResults.Count), Mode=OneWay}">
+                <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.WhatHappenedLabel}" />
+                <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.GameResults, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="importing:ImportGameResultItem">
+                                <Border Padding="12,8" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                                        <TextBlock Style="{StaticResource TextStyle}" FontSize="12" Text="{x:Bind StatusText}" />
+                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Explanation}" />
+                                        <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
+                                        <controls:TechnicalDetails Header="{x:Bind text:UiText.GameTechnicalDetailsHeader}" Text="{x:Bind Details}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
             </StackPanel>
 
-            <InfoBar local:AutoHide.WhenEmpty="True" IsClosable="False" Message="{x:Bind Flow.LauncherHint, Mode=OneWay}" Severity="Informational" />
-            <InfoBar local:AutoHide.WhenEmpty="True" IsClosable="False" Message="{x:Bind Flow.AddOnHint, Mode=OneWay}" Severity="Informational" />
+            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.LauncherHint, Mode=OneWay}" />
+            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.AddOnHint, Mode=OneWay}" />
 
-            <StackPanel Spacing="6" Visibility="{x:Bind Flow.HasLeftovers, Mode=OneWay}">
-                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Flow.LeftoversTitle}" />
-                <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Flow.LeftoversText}" />
-                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.Leftovers, Mode=OneWay}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="importing:LeftoverItem">
-                            <StackPanel Margin="0,4" Spacing="2">
-                                <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind GameTitle}" />
-                                <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Text}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Button
-                    Command="{x:Bind Flow.CleanUpLeftoversCommand}"
-                    Content="{x:Bind Flow.CleanUpLeftoversButtonText}"
-                    ToolTipService.ToolTip="{x:Bind text:UiText.CleanUpLeftoversTip}"
-                    Visibility="{x:Bind Flow.OffersCleanup, Mode=OneWay}" />
-            </StackPanel>
+            <Border Style="{StaticResource HcCalloutStyle}" Visibility="{x:Bind Flow.HasLeftovers, Mode=OneWay}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Flow.LeftoversTitle}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.LeftoversText}" />
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Flow.Leftovers, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="importing:LeftoverItem">
+                                <StackPanel Margin="0,2" Spacing="1">
+                                    <TextBlock Style="{StaticResource LabelStyle}" FontSize="12" Text="{x:Bind GameTitle}" />
+                                    <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Text}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button
+                        Style="{StaticResource HcSecondaryButtonStyle}"
+                        Command="{x:Bind Flow.CleanUpLeftoversCommand}"
+                        Content="{x:Bind Flow.CleanUpLeftoversButtonText}"
+                        ToolTipService.ToolTip="{x:Bind text:UiText.CleanUpLeftoversTip}"
+                        Visibility="{x:Bind Flow.OffersCleanup, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
 
             <StackPanel Spacing="6" Visibility="{x:Bind Flow.OffersUndo, Mode=OneWay}">
                 <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.UndoText}" />
                 <Button
+                    Style="{StaticResource HcSubtleButtonStyle}"
                     Command="{x:Bind Flow.UndoCommand}"
                     Content="{x:Bind Flow.UndoButtonText}"
                     ToolTipService.ToolTip="{x:Bind text:UiText.UndoImportTip}" />
@@ -136,6 +156,7 @@
         </StackPanel>
 
         <Button
+            Style="{StaticResource HcDarkButtonStyle}"
             Command="{x:Bind Flow.CloseCommand}"
             Content="{x:Bind Flow.CloseButtonText}"
             ToolTipService.ToolTip="{x:Bind text:UiText.ClosePanelTip}"

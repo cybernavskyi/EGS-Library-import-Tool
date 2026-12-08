@@ -8,39 +8,47 @@
     xmlns:text="using:EgsLibraryImporter.Presentation.Text"
     xmlns:history="using:EgsLibraryImporter.Presentation.History">
 
-    <Grid RowSpacing="12">
+    <Grid Background="{ThemeResource HcBgBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Padding="0,4,12,0" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock VerticalAlignment="Center" Style="{StaticResource SectionTitleStyle}" Text="{x:Bind ViewModel.History.Title}" />
-            <Button
-                x:Name="RefreshButton"
-                Grid.Column="1"
-                Command="{x:Bind ViewModel.History.RefreshCommand}"
-                Content="{x:Bind text:UiText.RefreshHistoryButton}"
-                ToolTipService.ToolTip="{x:Bind text:UiText.RefreshHistoryTip}" />
-        </Grid>
+        <!-- Clean flat header strip -->
+        <Border
+            Grid.Row="0"
+            Padding="20,10"
+            Background="{ThemeResource HcBgBrush}"
+            BorderBrush="{ThemeResource HcLineBrush}"
+            BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource LabelStyle}" FontSize="14" Text="{x:Bind ViewModel.History.Title}" />
+                <Button
+                    x:Name="RefreshButton"
+                    Grid.Column="1"
+                    Style="{StaticResource HcSubtleButtonStyle}"
+                    Command="{x:Bind ViewModel.History.RefreshCommand}"
+                    Content="{x:Bind text:UiText.RefreshHistoryButton}"
+                    ToolTipService.ToolTip="{x:Bind text:UiText.RefreshHistoryTip}" />
+            </Grid>
+        </Border>
 
-        <ScrollViewer Grid.Row="1" Padding="0,0,12,0" VerticalScrollBarVisibility="Auto">
-            <StackPanel Padding="0,0,0,12" Spacing="12">
+        <ScrollViewer Grid.Row="1" Padding="20" VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="860" HorizontalAlignment="Left" Spacing="12">
                 <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind local:Ui.ShowHistoryLoading(ViewModel.History.LoadStatus), Mode=OneWay}">
-                    <ProgressRing Width="16" Height="16" AutomationProperties.Name="{x:Bind text:UiText.ActivityLoadingHistory}" IsActive="True" />
-                    <TextBlock VerticalAlignment="Center" Style="{StaticResource TextStyle}" Text="{x:Bind text:UiText.ActivityLoadingHistory}" />
+                    <ProgressRing Width="14" Height="14" AutomationProperties.Name="{x:Bind text:UiText.ActivityLoadingHistory}" IsActive="True" />
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.ActivityLoadingHistory}" />
                 </StackPanel>
 
-                <InfoBar
-                    local:AutoHide.WhenClosed="True"
-                    IsClosable="False"
-                    IsOpen="{x:Bind ViewModel.History.LoadFailed, Mode=OneWay}"
-                    Message="{x:Bind text:UiText.HistoryLoadFailedText}"
-                    Severity="Warning" />
+                <Border
+                    Style="{StaticResource HcCalloutStyle}"
+                    Visibility="{x:Bind ViewModel.History.LoadFailed, Mode=OneWay}">
+                    <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind text:UiText.HistoryLoadFailedText}" />
+                </Border>
 
                 <TextBlock
                     x:Name="EmptyText"
@@ -48,61 +56,86 @@
                     Text="{x:Bind ViewModel.History.EmptyText}"
                     Visibility="{x:Bind ViewModel.History.IsEmpty, Mode=OneWay}" />
 
-                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.History.Items}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="history:ImportHistoryItem">
-                            <Border Margin="0,0,0,12" Style="{StaticResource CardStyle}">
-                                <StackPanel Spacing="8">
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
-                                        <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind OutcomeText}" />
-                                        <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind GamesSummary}" />
+                <!-- Single flat bordered timeline container (zero card-in-card stacks) -->
+                <Border
+                    Background="{ThemeResource HcSurfaceBrush}"
+                    BorderBrush="{ThemeResource HcLineBrush}"
+                    BorderThickness="1"
+                    Visibility="{x:Bind ViewModel.History.HasItems, Mode=OneWay}">
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.History.Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="history:ImportHistoryItem">
+                                <Border Padding="16,14" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnSpacing="16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                                                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind OutcomeText}" />
+                                                <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource HcMonoStyle}" Text="{x:Bind GamesSummary}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                                                <Button
+                                                    Style="{StaticResource HcSecondaryButtonStyle}"
+                                                    Command="{x:Bind local:AppShell.Main.History.UndoCommand}"
+                                                    CommandParameter="{x:Bind}"
+                                                    Content="{x:Bind text:UiText.UndoButton}"
+                                                    AutomationProperties.HelpText="{x:Bind Title}"
+                                                    ToolTipService.ToolTip="{x:Bind text:UiText.UndoImportTip}"
+                                                    Visibility="{x:Bind CanUndo}" />
+                                                <Button
+                                                    Style="{StaticResource HcSubtleButtonStyle}"
+                                                    Command="{x:Bind local:AppShell.Main.History.CleanUpCommand}"
+                                                    CommandParameter="{x:Bind}"
+                                                    Content="{x:Bind text:UiText.CleanUpLeftoversButton}"
+                                                    AutomationProperties.HelpText="{x:Bind Title}"
+                                                    ToolTipService.ToolTip="{x:Bind text:UiText.CleanUpLeftoversTip}"
+                                                    Visibility="{x:Bind CanCleanUp}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Games}" Visibility="{x:Bind local:Ui.ShowCount(Games.Count)}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="history:HistoryGameItem">
+                                                    <Border
+                                                        Margin="0,3,0,0"
+                                                        Padding="10,4,0,4"
+                                                        BorderBrush="{ThemeResource HcLineBrush}"
+                                                        BorderThickness="2,0,0,0">
+                                                        <StackPanel Spacing="1">
+                                                            <TextBlock Style="{StaticResource TextStyle}" FontWeight="SemiBold" Text="{x:Bind Title}" />
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind StatusText}" />
+                                                                <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource HcMonoStyle}" Text="{x:Bind UndoneText}" />
+                                                            </StackPanel>
+                                                            <TextBlock Style="{StaticResource PathTextStyle}" Text="{x:Bind Folder}" ToolTipService.ToolTip="{x:Bind Folder}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind LeftoversText}" />
+                                        <Border Style="{StaticResource HcCalloutStyle}" Visibility="{x:Bind local:Ui.ShowEither(IsInterrupted, IsUnreadable)}">
+                                            <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Note}" />
+                                        </Border>
+                                        <TextBlock
+                                            Style="{StaticResource ReasonTextStyle}"
+                                            Text="{x:Bind text:UiText.HistoryNothingToUndoText}"
+                                            Visibility="{x:Bind local:Ui.ShowNothingToUndo(IsUnreadable, IsInterrupted, CanUndo, Games.Count)}" />
+
+                                        <controls:TechnicalDetails Text="{x:Bind Details}" />
                                     </StackPanel>
-
-                                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Games}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="history:HistoryGameItem">
-                                                <StackPanel Margin="12,2,0,2" Spacing="0">
-                                                    <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Title}" />
-                                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind StatusText}" />
-                                                    <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind UndoneText}" />
-                                                    <TextBlock Style="{StaticResource PathTextStyle}" Text="{x:Bind Folder}" ToolTipService.ToolTip="{x:Bind Folder}" />
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <TextBlock local:AutoHide.WhenEmpty="True" Style="{StaticResource TextStyle}" Text="{x:Bind LeftoversText}" />
-                                    <InfoBar
-                                        local:AutoHide.WhenEmpty="True"
-                                        IsClosable="False"
-                                        Message="{x:Bind Note}"
-                                        Severity="Warning" />
-                                    <TextBlock Style="{StaticResource ReasonTextStyle}" Text="{x:Bind text:UiText.HistoryNothingToUndoText}" Visibility="{x:Bind local:Ui.ShowNothingToUndo(IsUnreadable, IsInterrupted, CanUndo, Games.Count)}" />
-
-                                    <StackPanel Spacing="8">
-                                        <Button
-                                            Command="{x:Bind local:AppShell.Main.History.UndoCommand}"
-                                            CommandParameter="{x:Bind}"
-                                            Content="{x:Bind text:UiText.UndoButton}"
-                                            AutomationProperties.HelpText="{x:Bind Title}"
-                                            ToolTipService.ToolTip="{x:Bind text:UiText.UndoImportTip}"
-                                            Visibility="{x:Bind CanUndo}" />
-                                        <Button
-                                            Command="{x:Bind local:AppShell.Main.History.CleanUpCommand}"
-                                            CommandParameter="{x:Bind}"
-                                            Content="{x:Bind text:UiText.CleanUpLeftoversButton}"
-                                            AutomationProperties.HelpText="{x:Bind Title}"
-                                            ToolTipService.ToolTip="{x:Bind text:UiText.CleanUpLeftoversTip}"
-                                            Visibility="{x:Bind CanCleanUp}" />
-                                    </StackPanel>
-
-                                    <controls:TechnicalDetails Text="{x:Bind Details}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

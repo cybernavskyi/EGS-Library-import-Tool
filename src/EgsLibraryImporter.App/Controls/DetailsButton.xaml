@@ -7,8 +7,8 @@
     IsTabStop="False"
     Visibility="Collapsed">
 
-    <!-- Technical details behind a small button: they open in a flyout and take no room in the layout. -->
     <Button
+        Style="{StaticResource HcSubtleButtonStyle}"
         Content="{x:Bind text:UiText.TechnicalDetailsHeader}"
         ToolTipService.ToolTip="{x:Bind text:UiText.TechnicalDetailsTip}">
         <Button.Flyout>
