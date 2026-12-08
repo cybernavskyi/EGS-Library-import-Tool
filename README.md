@@ -47,7 +47,7 @@ Requirements:
 Epic has released a new Epic Games Launcher. It installs itself in place of the old one and removes it. The program works with both and detects which one is installed.
 
 > [!NOTE]
-> The program is not signed, so Windows SmartScreen may show a warning on the first start. This is expected for unsigned programs. It was checked with Epic Games Launcher 20.3.11.
+> The program is not signed, so Windows SmartScreen may show a warning on the first start. This is expected for unsigned programs. It was checked with Epic Games Launcher 20.3.11 and with the new launcher 0.130.0.
 
 ## How to use
 
@@ -59,7 +59,7 @@ Epic has released a new Epic Games Launcher. It installs itself in place of the 
 6. Start the Epic Games Launcher. The imported games should show as installed. With the new launcher, the program only prepares a file for each game, and the launcher adds the game itself on its next start, without downloading it again. If the launcher is open, quit it from its icon next to the clock and open it again. Until the launcher has added the games, they have the status **Waiting for launcher start**.
 
 > [!TIP]
-> If an imported game shows as installed but does not start, close the launcher completely, including its icon next to the clock, and start it again. The launcher lets you start a newly added game only from its second start.
+> With the old launcher: if an imported game shows as installed but does not start, close the launcher completely, including its icon next to the clock, and start it again. The launcher lets you start a newly added game only from its second start.
 
 ## Game statuses
 
