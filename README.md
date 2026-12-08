@@ -33,7 +33,7 @@ The game files are still on your disk, but the launcher has forgotten them. This
 
 ## Download and run
 
-1. Open the [latest release](https://github.com/cybernavskyi/EGS-Library-import-Tool/releases/latest) and download the `.zip` file (for example `EGS-Library-Importer-2.0.0-win-x64.zip`).
+1. Open the [latest release](https://github.com/cybernavskyi/EGS-Library-import-Tool/releases/latest) and download the `.zip` file (for example `EGS-Library-Importer-2.1.0-win-x64.zip`).
 2. Extract it anywhere.
 3. Run `EgsLibraryImporter.exe`.
 
@@ -109,7 +109,7 @@ The interface is available in English, Ukrainian and Russian.
 - The start-up argument `--lang en`, `--lang ru` or `--lang uk` overrides the saved choice and the Windows language.
 
 > [!NOTE]
-> Release 2.0.0 was built before the Russian and Ukrainian interface and the redesign, so its interface is English only and some button names there differ from this guide. The names in this guide are taken from the current source code on `main`. Ukrainian and Russian will come with the next release; until then you can get them by building the program from source.
+> Ukrainian and Russian are available starting with version 2.1.0. Version 2.0.0 has an English-only interface, and some of its button names differ from this guide.
 
 ## Where the program keeps its data
 

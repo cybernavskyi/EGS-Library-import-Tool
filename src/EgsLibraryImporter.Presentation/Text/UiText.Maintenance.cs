@@ -569,7 +569,7 @@ public static partial class UiText
     public static string FileCheckStartNote => T(
         "Reads every file and compares hashes with the manifest (read-only; can be stopped anytime). For a large game it can take from minutes to hours depending on the drive.",
         "Сверяет хеши всех файлов с манифестом (только чтение, можно остановить в любой момент). Для крупной игры проверка может занять от минут до часов в зависимости от диска.",
-        "Звіряє хеші всіх файлів із маніфестом (лише читання, можна зупинити в будь-який момент). Для великої гри перевірка може тривати від хвилин до годин залежно від диска.");
+        "Звіряє хеші всіх файлів із маніфестом. Файли лише читаються, перевірку можна зупинити будь-коли. Велика гра може перевірятися й кілька годин — залежно від швидкості диска.");
 
     public static string FileCheckReadingManifest => T("Reading game manifest…", "Читаем манифест игры…", "Читаємо маніфест гри…");
 
