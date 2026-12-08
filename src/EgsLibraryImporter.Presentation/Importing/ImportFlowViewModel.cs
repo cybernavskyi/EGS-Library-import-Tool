@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Importing;
 using EgsLibraryImporter.Core.Scanning;
 using EgsLibraryImporter.Presentation.Infrastructure;
@@ -437,7 +438,8 @@ public sealed class ImportFlowViewModel : ObservableObject
 
     public string UndoButtonText => UiText.UndoThisImportButton;
 
-    public string UndoText => UiText.UndoThisImportText;
+    /// <summary>What undoing this import does; for the new launcher it works only until the launcher takes the files.</summary>
+    public string UndoText => UiText.UndoThisImportTextFor(_result?.Launcher ?? LauncherKind.Eosh);
 
     // ---------------------------------------------------------------- Commands
 
@@ -490,9 +492,16 @@ public sealed class ImportFlowViewModel : ObservableObject
             SetStatus(UiText.ImportPlanningTitle, UiText.ImportPlanningText, null, NotificationSeverity.Info);
             State = ImportFlowState.Planning;
 
-            if (selection.Scan.Registry is not { } registry)
+            var scan = selection.Scan;
+            var readable = scan.Launcher switch
             {
-                PlanFailed(UiText.ImportPlanningErrorText(ImportPlanningErrorKind.RegistryUnavailable), selection.Scan.RegistryDirectory);
+                LauncherKind.Eglv2 => scan.Eglv2 is { IsReadable: true },
+                LauncherKind.Eosh => scan.Registry is not null,
+                _ => false,
+            };
+            if (!readable)
+            {
+                PlanFailed(UiText.ImportPlanningErrorText(ImportPlanningErrorKind.RegistryUnavailable, scan.Launcher), scan.RegistryDirectory);
                 return;
             }
 
@@ -500,11 +509,11 @@ public sealed class ImportFlowViewModel : ObservableObject
             ImportPlan plan;
             try
             {
-                plan = await Task.Run(() => ImportPlanner.Plan(games, registry));
+                plan = await Task.Run(() => ImportPlanner.Plan(games, scan));
             }
             catch (ImportPlanningException ex)
             {
-                PlanFailed(UiText.ImportPlanningErrorText(ex.Kind), ex.Message);
+                PlanFailed(UiText.ImportPlanningErrorText(ex.Kind, scan.Launcher), ex.Message);
                 return;
             }
 
@@ -817,6 +826,7 @@ public sealed class ImportFlowViewModel : ObservableObject
     private void ApplyResult(ImportResult result)
     {
         Result = result;
+        OnPropertyChanged(nameof(UndoText));
         RefusalText = result.Refusal is { } refusal ? UiText.ImportRefusalText(refusal.Kind) : null;
         GameResults = result.Games.Select(g => ToResultItem(g, result.Outcome)).ToList();
         Leftovers = result.Games
@@ -831,7 +841,7 @@ public sealed class ImportFlowViewModel : ObservableObject
             .ToList();
 
         var imported = result.Games.Any(g => g.Status == GameImportStatus.Imported);
-        LauncherHint = imported ? UiText.LauncherStartHint : null;
+        LauncherHint = imported ? UiText.LauncherStartHintFor(result.Launcher) : null;
         AddOnHint = GameResults.Any(g => g.AddOnHint is not null) ? UiText.AddOnHint : null;
 
         var wroteSomething = imported || result.Games.Any(g => g.Status == GameImportStatus.Failed && g.RollbackProblems.Count > 0);

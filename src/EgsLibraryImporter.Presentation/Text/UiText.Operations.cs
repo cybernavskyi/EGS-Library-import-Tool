@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Importing;
 
 namespace EgsLibraryImporter.Presentation.Text;
@@ -408,6 +409,10 @@ public static partial class UiText
         RollbackRefusalKind.NotIncomplete => T("This import finished normally.", "Этот импорт завершился штатно.", "Цей імпорт завершився нормально."),
         RollbackRefusalKind.LockUnavailable => T("Couldn't lock the operation. Close other windows of this app and retry.", "Не удалось получить блокировку. Закройте другие окна программы и повторите.", "Не вдалося отримати блокування. Закрийте інші вікна програми та повторіть."),
         RollbackRefusalKind.RevisionRepairImpossible => T("The launcher's change counter is damaged beyond automatic repair. See technical details.", "Счётчик изменений лаунчера повреждён и не может быть восстановлен автоматически. См. технические детали.", "Лічильник змін лаунчера пошкоджений — відновити його автоматично не вдасться. Див. технічні подробиці."),
+        RollbackRefusalKind.AlreadyInLauncher => T(
+            "Epic Games Launcher has already added the games from this import, and the program doesn't undo that. Removing a game in the launcher would also delete its files.",
+            "Epic Games Launcher уже добавил игры из этого импорта, а программа такое не отменяет. Если удалить игру в лаунчере, он сотрёт и её файлы.",
+            "Epic Games Launcher уже додав ігри з цього імпорту, а програма такого не скасовує. Якщо видалити гру в лаунчері, він зітре і її файли."),
         _ => kind.ToString(),
     };
 
@@ -509,7 +514,7 @@ public static partial class UiText
         _ => phase.ToString(),
     };
 
-    public static string RollbackProgressText(RollbackProgress progress)
+    public static string RollbackProgressText(RollbackProgress progress, LauncherKind launcher = LauncherKind.Eosh)
     {
         if (progress.Phase != RollbackPhase.UndoingGame)
         {
@@ -529,7 +534,7 @@ public static partial class UiText
             _ => $"Undoing {GameName(progress.Title, progress.Directory)} ({counter})",
         };
         return progress.Action is { } action
-            ? text + ": " + LowerFirst(RollbackActionText(action)) + "…"
+            ? text + ": " + LowerFirst(RollbackActionText(action, launcher)) + "…"
             : text + "…";
     }
 

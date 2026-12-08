@@ -21,9 +21,9 @@ public sealed class GameItemTests
     }
 
     [Fact]
-    public void AllNineStatusesAreKnown()
+    public void AllElevenStatusesAreKnown()
     {
-        Assert.Equal(9, Enum.GetValues<GameStatus>().Length);
+        Assert.Equal(11, Enum.GetValues<GameStatus>().Length);
     }
 
     [Theory]

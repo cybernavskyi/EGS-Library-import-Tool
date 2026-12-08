@@ -146,7 +146,7 @@
             </Border>
 
             <StackPanel Spacing="6" Visibility="{x:Bind Flow.OffersUndo, Mode=OneWay}">
-                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.UndoText}" />
+                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Flow.UndoText, Mode=OneWay}" />
                 <Button
                     Style="{StaticResource HcSubtleButtonStyle}"
                     Command="{x:Bind Flow.UndoCommand}"

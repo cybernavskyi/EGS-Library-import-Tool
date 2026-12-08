@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Importing;
 using EgsLibraryImporter.Presentation.Importing;
 using EgsLibraryImporter.Presentation.Infrastructure;
@@ -37,6 +38,9 @@ public sealed class RecoveryFlowViewModel : OperationFlowViewModel
     private readonly Func<ImportService> _createService;
 
     private HashSet<string> _completedGames = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The launcher of the import being recovered (from the trial run).</summary>
+    private LauncherKind _launcher = LauncherKind.Eosh;
     private string? _timeText;
     private RollbackRefusalKind? _refusalKind;
     private string? _refusalText;
@@ -182,6 +186,7 @@ public sealed class RecoveryFlowViewModel : OperationFlowViewModel
         }
 
         _completedGames = completed;
+        _launcher = result.Launcher;
         PlannedGames = result.Games.Select(g => ToItem(g, isPlan: true)).ToList();
         RepairsRevision = result.RevisionRepaired;
         ChangesLauncherList = result.RevisionRepaired || result.Games.Any(g => g.Actions.Any(a => a.Status == RollbackActionStatus.Planned));
@@ -193,7 +198,7 @@ public sealed class RecoveryFlowViewModel : OperationFlowViewModel
         ShowConfirmation(
             hasWork: true,
             UiText.RecoveryConfirmTitle(TimeText ?? UiText.UnknownTime),
-            ChangesLauncherList ? UiText.RecoveryConfirmText : UiText.RecoveryConfirmNoChangesText,
+            ChangesLauncherList ? UiText.RecoveryConfirmTextFor(_launcher) : UiText.RecoveryConfirmNoChangesText,
             ResultDetails(result),
             NotificationSeverity.Info);
     }
@@ -219,6 +224,7 @@ public sealed class RecoveryFlowViewModel : OperationFlowViewModel
     private protected override void ResetDetails()
     {
         _completedGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        _launcher = LauncherKind.Eosh;
         TimeText = null;
         RefusalKind = null;
         RefusalText = null;
@@ -263,12 +269,13 @@ public sealed class RecoveryFlowViewModel : OperationFlowViewModel
             RollbackPhase.UpdatingRevision or RollbackPhase.Finishing => 1,
             _ => ProgressFraction,
         };
-        SetProgress(UiText.RecoveryProgressText(progress), UiText.RollbackProgressNote(progress), fraction);
+        SetProgress(UiText.RecoveryProgressText(progress, _launcher), UiText.RollbackProgressNote(progress), fraction);
     }
 
     private void ApplyResult(RollbackResult result)
     {
         Result = result;
+        _launcher = result.Launcher;
         GameResults = result.Games.Select(g => ToItem(g, isPlan: false)).ToList();
         RefusalKind = result.Refusal?.Kind;
         RefusalText = result.Refusal is { } refusal ? UiText.RecoveryRefusalText(refusal.Kind) : null;
@@ -289,7 +296,7 @@ public sealed class RecoveryFlowViewModel : OperationFlowViewModel
             .Select(a => new RollbackActionItem(
                 a.Kind,
                 a.Status,
-                UiText.RollbackActionText(a.Kind),
+                UiText.RollbackActionText(a.Kind, _launcher),
                 UiText.RollbackActionStatusText(a.Kind, a.Status),
                 a.Path,
                 a.Reason is null ? null : UiText.TechnicalLine(a.Path, a.Reason)))

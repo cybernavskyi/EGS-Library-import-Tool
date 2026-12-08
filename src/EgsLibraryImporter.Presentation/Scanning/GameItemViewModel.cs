@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Scanning;
 using EgsLibraryImporter.Presentation.Infrastructure;
 using EgsLibraryImporter.Presentation.Text;
@@ -18,13 +19,18 @@ public sealed class GameItemViewModel : ObservableObject
 {
     private bool _isSelected;
 
-    public GameItemViewModel(ScannedGame game)
+    /// <param name="launcher">
+    /// The launcher the search found. When none was found, a game the scan calls importable is shown as
+    /// <see cref="GameStatus.LauncherListUnavailable"/> ("launcher not found") and cannot be selected.
+    /// </param>
+    public GameItemViewModel(ScannedGame game, LauncherKind launcher = LauncherKind.Eosh)
     {
         ArgumentNullException.ThrowIfNull(game);
         Game = game;
-        Status = game.Status;
-        CanImport = IsImportable(game.Status);
-        _isSelected = IsSelectedByDefault(game.Status);
+        Launcher = launcher;
+        Status = launcher == LauncherKind.None && IsImportable(game.Status) ? GameStatus.LauncherListUnavailable : game.Status;
+        CanImport = IsImportable(Status);
+        _isSelected = IsSelectedByDefault(Status);
 
         var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(game.Directory));
         Title = !string.IsNullOrWhiteSpace(game.Title) ? game.Title
@@ -74,15 +80,19 @@ public sealed class GameItemViewModel : ObservableObject
 
     public string Directory => Game.Directory;
 
+    /// <summary>The status shown: the scan's status, except for games that cannot be imported because no launcher was found.</summary>
     public GameStatus Status { get; }
+
+    /// <summary>The launcher the search found.</summary>
+    public LauncherKind Launcher { get; }
 
     public MancpnState MancpnState => Game.MancpnState;
 
-    public string StatusLabel => UiText.StatusLabel(Status, MancpnState);
+    public string StatusLabel => UiText.StatusLabel(Status, MancpnState, Launcher);
 
-    public string StatusExplanation => UiText.StatusExplanation(Status, MancpnState);
+    public string StatusExplanation => UiText.StatusExplanation(Status, MancpnState, Launcher);
 
-    public string WhatYouCanDo => UiText.StatusAction(Status, MancpnState);
+    public string WhatYouCanDo => UiText.StatusAction(Status, MancpnState, Launcher);
 
     public bool CanImport { get; }
 
@@ -108,7 +118,13 @@ public sealed class GameItemViewModel : ObservableObject
 
     public bool IsAlreadyRegistered => Status == GameStatus.AlreadyRegistered;
 
-    public bool IsProblem => !CanImport && !IsAlreadyRegistered;
+    /// <summary>The new launcher adds the game at its next start: nothing to do here (not a problem).</summary>
+    public bool IsPendingInLauncher => Status == GameStatus.PendingLauncherImport;
+
+    /// <summary>In the launcher already, or waiting for its next start.</summary>
+    public bool IsInLauncherOrPending => IsAlreadyRegistered || IsPendingInLauncher;
+
+    public bool IsProblem => !CanImport && !IsInLauncherOrPending;
 
     /// <summary>The game's information file was read, so all of its files can be checked in full.</summary>
     public bool CanCheckFiles => Game.SelectedManifest is { IsReadable: true };
@@ -157,6 +173,7 @@ public sealed class GameItemViewModel : ObservableObject
     {
         GameStatus.Ready => 0,
         GameStatus.ConflictReplaceable => 1,
+        GameStatus.PendingLauncherImport => 3,
         GameStatus.AlreadyRegistered => 3,
         _ => 2,
     };

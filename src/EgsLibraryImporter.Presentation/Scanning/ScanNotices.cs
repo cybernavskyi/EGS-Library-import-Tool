@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Catalog;
 using EgsLibraryImporter.Core.Scanning;
 using EgsLibraryImporter.Presentation.Text;
@@ -12,18 +13,33 @@ public static class ScanNotices
         ArgumentNullException.ThrowIfNull(result);
         var notices = new List<Notification>();
 
+        var eglv2 = result.Launcher == LauncherKind.Eglv2;
         if (!result.RegistryAvailable)
         {
-            notices.Add(UiText.RegistryUnavailableNotice(result.RegistryDirectory));
+            // No launcher found at all reads like an EOSH registry that is missing: the same notice as before.
+            notices.Add(eglv2
+                ? UiText.Eglv2ListUnavailableNotice(result.RegistryDirectory, result.Eglv2?.Error)
+                : UiText.RegistryUnavailableNotice(result.RegistryDirectory));
         }
         else if (result.UnreadableRegistryEntries.Count > 0)
         {
-            notices.Add(UiText.UnreadableEntriesNotice(result.UnreadableRegistryEntries));
+            notices.Add(eglv2
+                ? UiText.Eglv2UnreadableItemsNotice(result.UnreadableRegistryEntries)
+                : UiText.UnreadableEntriesNotice(result.UnreadableRegistryEntries));
         }
 
         if (result.CatalogState != CatalogState.Available)
         {
-            notices.Add(UiText.CatalogNotice(result.CatalogState, result.CatalogError, result.CatalogPath));
+            // The new launcher keeps no catalog this program reads: opening it does not help, so no advice to do so.
+            notices.Add(eglv2
+                ? UiText.Eglv2CatalogNotice(result.CatalogState, result.CatalogError, result.CatalogPath)
+                : UiText.CatalogNotice(result.CatalogState, result.CatalogError, result.CatalogPath));
+        }
+
+        var pending = result.Games.Count(g => g.Status == GameStatus.PendingLauncherImport);
+        if (pending > 0)
+        {
+            notices.Add(UiText.PendingLauncherImportNotice(pending));
         }
 
         foreach (var issue in result.RootIssues)
