@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EgsLibraryImporter.Core;
+using EgsLibraryImporter.Core.Eglv2;
 using EgsLibraryImporter.Core.Eosh;
 using EgsLibraryImporter.Core.Scanning;
 
@@ -10,12 +11,21 @@ namespace EgsLibraryImporter.Cli;
 
 internal static class EgiPreview
 {
-    /// <summary>The .egi text that would be written for this game with revision number = current + 1.</summary>
+    /// <summary>
+    /// The .egi text that would be written for this game with revision number = current + 1; with the new launcher the
+    /// .item text.
+    /// </summary>
     public static (string? Text, string? Unavailable) For(ScannedGame game, ScanResult result)
     {
         if (game.Draft is null)
         {
             return (null, null);
+        }
+
+        if (result.Launcher == LauncherKind.Eglv2)
+        {
+            var item = ItemSerializer.TrySerialize(ItemData.FromDraft(game.Draft, game.Title));
+            return item is null ? (null, "the launcher file cannot be encoded") : (System.Text.Encoding.UTF8.GetString(item), null);
         }
 
         if (result.RegistryRevision is not { } current)
@@ -41,6 +51,17 @@ internal static class TextReport
 
     public static string AddOnName(ScannedAddOn addOn) => addOn.Title ?? "(unknown title)";
 
+    /// <summary>What to do after an import for the new launcher; the only copy of this text.</summary>
+    public const string Eglv2StartHint =
+        "Start the Epic Games Launcher (if it is open, quit it from its icon near the clock and open it again); the games appear by themselves.";
+
+    public static string LauncherName(LauncherKind launcher) => launcher switch
+    {
+        LauncherKind.Eglv2 => "new Epic Games Launcher (installations.jsonl)",
+        LauncherKind.Eosh => "Epic Games Launcher with the EOSH registry",
+        _ => "not found (neither the new launcher's installations list nor the EOSH registry)",
+    };
+
     /// <param name="maxDepth">The depth limit of the scan (for the line that counts folders skipped there).</param>
     /// <param name="verbose">List every folder skipped at the depth limit instead of one line with their number.</param>
     public static void Write(TextWriter output, ScanResult result, EpicPaths paths, bool showEgi, int maxDepth = ScanOptions.DefaultMaxDepth, bool verbose = false)
@@ -49,7 +70,16 @@ internal static class TextReport
         output.WriteLine("EGS Library Importer - scan (read-only, nothing is written)");
         output.WriteLine();
 
-        if (result.RegistryAvailable)
+        output.WriteLine("Launcher: " + LauncherName(result.Launcher));
+        if (result.Launcher == LauncherKind.Eglv2)
+        {
+            output.WriteLine(result.RegistryAvailable
+                ? string.Create(
+                    inv,
+                    $"Registry: {result.RegistryDirectory} - {result.RegistryEntryCount} installations; {result.Eglv2?.PendingItems.Count ?? 0} launcher file(s) waiting in {paths.LauncherManifestsDir} ({result.RegistryInvalidEntryCount} unreadable)")
+                : $"Registry: {result.RegistryDirectory} - not available: {result.Eglv2?.Error}");
+        }
+        else if (result.RegistryAvailable)
         {
             var revision = result.RegistryRevision is { } r
                 ? string.Create(inv, $"revision {r.ToRevisionString()} (number {r.Number})")
@@ -160,7 +190,7 @@ internal static class TextReport
             if (showEgi && game.Draft is { } draft)
             {
                 var (text, unavailable) = EgiPreview.For(game, result);
-                Line(output, ".egi preview", text ?? $"(unavailable: {unavailable})");
+                Line(output, result.Launcher == LauncherKind.Eglv2 ? ".item preview" : ".egi preview", text ?? $"(unavailable: {unavailable})");
                 Line(output, ".mancpn action", draft.MancpnState == MancpnState.Invalid
                     ? $"the unreadable one goes to the Recycle Bin and a new one would be written to {draft.MancpnPath}"
                     : draft.NeedsMancpn ? $"would be written to {draft.MancpnPath}" : "already present");
@@ -314,6 +344,7 @@ internal static class JsonReport
 
         var document = new
         {
+            launcher = result.Launcher,
             registry = new
             {
                 directory = result.RegistryDirectory,

@@ -78,7 +78,7 @@ internal static class CliApp
                 CliCommand.Recover => Rollback(options, settings, environment, output, recovery: true),
                 CliCommand.Cleanup => Cleanup(options, settings, environment, output),
                 CliCommand.Verify => await VerifyAsync(options, paths, output, error, cancellationToken).ConfigureAwait(false),
-                CliCommand.LauncherStatus => LauncherStatus(environment, output),
+                CliCommand.LauncherStatus => LauncherStatus(paths, environment, output),
                 _ => ExitCodes.Usage,
             };
         }
@@ -151,7 +151,10 @@ internal static class CliApp
             output.WriteLine("Warning: " + warning);
         }
 
-        output.WriteLine($"Registry: {scan.RegistryDirectory}" + (scan.RegistryRevision is { } r ? string.Create(Inv, $" (revision number {r.Number})") : " (revision unavailable)"));
+        output.WriteLine("Launcher: " + TextReport.LauncherName(scan.Launcher));
+        output.WriteLine(scan.Launcher == LauncherKind.Eglv2
+            ? $"Registry: {scan.RegistryDirectory} (new launcher; .item files go to {settings.Paths.LauncherManifestsDir})"
+            : $"Registry: {scan.RegistryDirectory}" + (scan.RegistryRevision is { } r ? string.Create(Inv, $" (revision number {r.Number})") : " (revision unavailable)"));
         output.WriteLine($"Backups:  {settings.BackupRoot}");
         foreach (var game in scan.Games)
         {
@@ -166,16 +169,18 @@ internal static class CliApp
             return ExitCodes.Refused;
         }
 
-        if (scan.Registry is null)
+        if (scan.Launcher == LauncherKind.Eglv2 ? scan.Eglv2 is not { IsReadable: true } : scan.Registry is null)
         {
-            output.WriteLine("The registry could not be read.");
+            output.WriteLine(scan.Launcher == LauncherKind.None
+                ? "No launcher data was found (neither the new launcher's installations list nor the EOSH registry)."
+                : "The registry could not be read.");
             return ExitCodes.Refused;
         }
 
         ImportPlan plan;
         try
         {
-            plan = ImportPlanner.Plan(scan.Games, scan.Registry);
+            plan = ImportPlanner.Plan(scan.Games, scan);
         }
         catch (ImportPlanningException ex)
         {
@@ -225,6 +230,12 @@ internal static class CliApp
         var result = service.Import(plan);
         output.WriteLine();
         Reports.WriteImportResult(output, result);
+        if (result.Launcher == LauncherKind.Eglv2 && result.Games.Any(g => g.Status == GameImportStatus.Imported))
+        {
+            output.WriteLine();
+            output.WriteLine(TextReport.Eglv2StartHint);
+        }
+
         Reports.WriteAddOnHint(
             output,
             scan.Games.Where(g => result.Games.Any(r => r.Status == GameImportStatus.Imported && PathComparison.AreEqual(r.Directory, g.Directory))));
@@ -273,9 +284,12 @@ internal static class CliApp
                 continue;
             }
 
+            var registryText = backup.Launcher == LauncherKind.Eglv2
+                ? "new launcher (.item files)"
+                : string.Create(Inv, $"revision number before {backup.RevisionNumberBefore}");
             output.WriteLine(string.Create(
                 Inv,
-                $"  Created: {backup.CreatedAt:yyyy-MM-dd HH:mm:ss zzz}, app {backup.AppVersion}, revision number before {backup.RevisionNumberBefore}"));
+                $"  Created: {backup.CreatedAt:yyyy-MM-dd HH:mm:ss zzz}, app {backup.AppVersion}, {registryText}"));
             output.WriteLine(string.Create(
                 Inv,
                 $"  Outcome: {backup.Outcome}{(incomplete.Contains(backup.Id) ? " (INTERRUPTED - run: egsli recover " + backup.Id + ")" : backup.IsIncomplete ? " (not finished)" : string.Empty)}; games {backup.ImportedCount} imported of {backup.GameCount}; leftovers {backup.LeftoverCount}; rollbacks {backup.RollbackCount}; recoveries {backup.RecoveryCount}"));
@@ -429,8 +443,9 @@ internal static class CliApp
         return result.IsValid ? ExitCodes.Success : ExitCodes.VerifyProblems;
     }
 
-    private static int LauncherStatus(CliEnvironment environment, TextWriter output)
+    private static int LauncherStatus(EpicPaths paths, CliEnvironment environment, TextWriter output)
     {
+        output.WriteLine("Launcher: " + TextReport.LauncherName(paths.DetectLauncher()));
         var processes = environment.Services.Launcher.GetRegistryProcesses();
         output.WriteLine(processes.Count == 0
             ? "No Epic process that changes the registry is running."
@@ -517,14 +532,15 @@ internal static class Reports
 
     public static void WritePlan(TextWriter output, ImportPlan plan)
     {
-        output.WriteLine(string.Create(
-            Inv,
-            $"Import plan: {plan.Games.Count} game(s); Revision.json number {plan.BaseRevision.Number} -> {plan.FinalRevision.Number}"));
+        var eglv2 = plan.Launcher == LauncherKind.Eglv2;
+        output.WriteLine(eglv2
+            ? string.Create(Inv, $"Import plan: {plan.Games.Count} game(s); new launcher: .item files in {plan.RegistryDirectory}, imported when the launcher starts")
+            : string.Create(Inv, $"Import plan: {plan.Games.Count} game(s); Revision.json number {plan.BaseRevision.Number} -> {plan.FinalRevision.Number}"));
         for (var i = 0; i < plan.Games.Count; i++)
         {
             var game = plan.Games[i];
             output.WriteLine(string.Create(Inv, $"  [{i + 1}] {game.Directory}{(game.Title is null ? string.Empty : " (" + game.Title + ")")}"));
-            Line(output, "Entry", string.Create(Inv, $"{game.EgiPath} (revision {game.Revision.ToRevisionString()}, number {game.Revision.Number})"));
+            Line(output, eglv2 ? "Launcher file" : "Entry", eglv2 ? game.EgiPath : string.Create(Inv, $"{game.EgiPath} (revision {game.Revision.ToRevisionString()}, number {game.Revision.Number})"));
             Line(output, ".mancpn", game.RecyclesUnreadableMancpn
                 ? "unreadable; it goes to the Recycle Bin and a new one is written: " + game.MancpnPath
                 : game.WritesMancpn ? "will be created: " + game.MancpnPath : "already present: " + game.MancpnPath);
@@ -533,7 +549,7 @@ internal static class Reports
                 Line(output, "Replaces", $"{Path.GetFileName(replaced.EgiFilePath)} at {replaced.Dir} [{replaced.State}, folder {(replaced.DirExists ? "exists" : "missing")}] -> Recycle Bin");
             }
 
-            Line(output, ".egi", Encoding.UTF8.GetString(game.EgiBytes));
+            Line(output, eglv2 ? ".item" : ".egi", Encoding.UTF8.GetString(game.EgiBytes));
         }
 
         if (plan.Rejected.Count > 0)
