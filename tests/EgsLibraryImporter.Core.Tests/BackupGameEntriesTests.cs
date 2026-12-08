@@ -264,13 +264,13 @@ public sealed class BackupGameEntriesTests
     [Fact]
     public async Task DefaultAppVersion_MatchesRootDirectoryBuildProps()
     {
-        Assert.Equal("2.0.0", ImportSettings.DefaultAppVersion.Split('+')[0]);
+        Assert.Equal("2.1.0", ImportSettings.DefaultAppVersion.Split('+')[0]);
 
         var presentationVersion = typeof(MainViewModel).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion;
         Assert.NotNull(presentationVersion);
-        Assert.Equal("2.0.0", presentationVersion.Split('+')[0]);
+        Assert.Equal("2.1.0", presentationVersion.Split('+')[0]);
 
         using var fx = new ImportFixture();
         var dir = fx.CreateFirstGame();
@@ -281,6 +281,6 @@ public sealed class BackupGameEntriesTests
 
         var backup = Assert.Single(service.ListBackups());
         Assert.NotNull(backup.AppVersion);
-        Assert.Equal("2.0.0", backup.AppVersion.Split('+')[0]);
+        Assert.Equal("2.1.0", backup.AppVersion.Split('+')[0]);
     }
 }
