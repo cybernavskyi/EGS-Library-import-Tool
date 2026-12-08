@@ -52,6 +52,33 @@ public static partial class UiText
         _ => StatusAction(status, mancpnState),
     };
 
+    // ---------------------------------------------------------------- Closing the new launcher
+
+    /// <summary>The copy of the launcher's list made before closing it failed: the launcher was not closed.</summary>
+    public static Notification LauncherListBackupFailed(string error, string? folder) => new(
+        NotificationSeverity.Error,
+        T("Launcher not closed", "Лаунчер не закрыт", "Лаунчер не закрито"),
+        T(
+            "Before closing the launcher, the program saves a copy of its list of installed games to the backup folder. The copy failed, so the launcher was left open. Check that the backup folder is available, or quit the launcher yourself from its icon next to the clock.",
+            "Перед закрытием лаунчера программа сохраняет копию его списка установленных игр в папку резервных копий. Копия не получилась, поэтому лаунчер оставлен открытым. Проверьте, доступна ли папка резервных копий, или закройте лаунчер сами через значок у часов.",
+            "Перед закриттям лаунчера програма зберігає копію його списку встановлених ігор у теку резервних копій. Копія не вдалася, тому лаунчер залишено відкритим. Перевірте, чи доступна тека резервних копій, або закрийте лаунчер самостійно через значок біля годинника."),
+        Lines(folder is null
+            ? [TechnicalLine(DetailReason, error)]
+            : [TechnicalLine(DetailReason, error), TechnicalLine(LauncherListCopyLabel, folder)]));
+
+    /// <summary>The close outcome with the folder of the list copy added to its details.</summary>
+    public static Notification WithLauncherListCopy(Notification outcome, string folder)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        var line = TechnicalLine(LauncherListCopyLabel, folder);
+        return outcome with { Details = string.IsNullOrWhiteSpace(outcome.Details) ? line : outcome.Details + Environment.NewLine + line };
+    }
+
+    private static string LauncherListCopyLabel => T(
+        "Copy of the launcher's list before closing",
+        "Копия списка лаунчера перед закрытием",
+        "Копія списку лаунчера перед закриттям");
+
     // ---------------------------------------------------------------- Scan notices
 
     public static Notification Eglv2ListUnavailableNotice(string listPath, string? error) => new(

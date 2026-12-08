@@ -28,6 +28,7 @@ public sealed class LauncherViewModel : ObservableObject
     private readonly IEpicLauncher _launcher;
     private readonly BusyTracker _busy;
     private readonly NotificationCenter _notifications;
+    private readonly Func<LauncherListBackupResult>? _saveListBeforeClose;
 
     private LauncherState _state = LauncherState.Unknown;
     private IReadOnlyList<string> _runningProcessNames = [];
@@ -37,7 +38,15 @@ public sealed class LauncherViewModel : ObservableObject
     private bool _closing;
     private int _refreshSequence;
 
-    public LauncherViewModel(IEpicLauncher launcher, BusyTracker busy, NotificationCenter notifications)
+    /// <param name="saveListBeforeClose">
+    /// Runs before the launcher is closed: keeps a copy of the new launcher's list of installations. When it fails, the
+    /// launcher is not closed.
+    /// </param>
+    public LauncherViewModel(
+        IEpicLauncher launcher,
+        BusyTracker busy,
+        NotificationCenter notifications,
+        Func<LauncherListBackupResult>? saveListBeforeClose = null)
     {
         ArgumentNullException.ThrowIfNull(launcher);
         ArgumentNullException.ThrowIfNull(busy);
@@ -45,6 +54,7 @@ public sealed class LauncherViewModel : ObservableObject
         _launcher = launcher;
         _busy = busy;
         _notifications = notifications;
+        _saveListBeforeClose = saveListBeforeClose;
 
         RefreshCommand = new AsyncCommand(RefreshAsync, null, notifications.ReportUnexpected);
         RequestCloseCommand = new RelayCommand(RequestClose, () => CanRequestClose, notifications.ReportUnexpected);
@@ -267,9 +277,20 @@ public sealed class LauncherViewModel : ObservableObject
             State = LauncherState.Closing;
             try
             {
-                var result = await Task.Run(() => _launcher.CloseLauncherAsync());
-                LastCloseStatus = result.Status;
-                CloseResult = UiText.LauncherCloseOutcome(result);
+                var saved = _saveListBeforeClose is { } save ? await Task.Run(save) : null;
+                if (saved is { Error: { } saveError })
+                {
+                    // Without the copy the launcher is left running.
+                    LastCloseStatus = LauncherCloseStatus.Failed;
+                    CloseResult = UiText.LauncherListBackupFailed(saveError, saved.Folder);
+                }
+                else
+                {
+                    var result = await Task.Run(() => _launcher.CloseLauncherAsync());
+                    LastCloseStatus = result.Status;
+                    var outcome = UiText.LauncherCloseOutcome(result);
+                    CloseResult = saved?.Folder is { } folder ? UiText.WithLauncherListCopy(outcome, folder) : outcome;
+                }
             }
             catch (Exception ex)
             {

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using EgsLibraryImporter.Core.Importing;
 using EgsLibraryImporter.Presentation.Cleanup;
 using EgsLibraryImporter.Presentation.Folders;
 using EgsLibraryImporter.Presentation.History;
@@ -39,7 +40,11 @@ public sealed class MainViewModel : ObservableObject
         // The flows below refer to each other only through these lambdas, which run after the constructor.
         Busy = new BusyTracker();
         Notifications = new NotificationCenter();
-        Launcher = new LauncherViewModel(dependencies.Services.Launcher, Busy, Notifications);
+        Launcher = new LauncherViewModel(
+            dependencies.Services.Launcher,
+            Busy,
+            Notifications,
+            () => LauncherListBackup.SaveBeforeClose(dependencies.ImportSettings.Paths, dependencies.ImportSettings.BackupRoot, dependencies.Services.Time));
         Folders = new ScanFoldersViewModel(dependencies.SettingsStore, dependencies.Paths, Notifications);
         Scan = new ScanViewModel(dependencies.Paths, dependencies.ScanOptions ?? new(), Folders, Busy, Notifications);
         InterruptedImports = new InterruptedImportsViewModel(dependencies.ImportSettings, dependencies.Services, Busy, Notifications)

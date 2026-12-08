@@ -205,6 +205,43 @@ public sealed class Eglv2PresentationTests
     }
 
     [Fact]
+    public async Task Eglv2_ClosingTheLauncherFromTheWindow_KeepsACopyOfItsListFirst()
+    {
+        using var fx = new PresentationFixture();
+        UseEglv2(fx);
+        var list = File.ReadAllBytes(fx.Import.Scan.InstallationsPath());
+        var main = await fx.CreateReadyMainAsync();
+        fx.Launcher.SetRunning("EpicGamesLauncher");
+        await main.Launcher.RefreshAsync();
+        main.Launcher.RequestClose();
+
+        await main.Launcher.ConfirmCloseCommand.ExecuteAsync();
+
+        Assert.Equal(1, fx.Launcher.CloseCalls);
+        var folder = Path.Combine(fx.Import.BackupRoot, "launcher-close-20261002-120000");
+        Assert.Equal(list, File.ReadAllBytes(Path.Combine(folder, "installations.jsonl")));
+        Assert.Contains(folder, main.Launcher.CloseResult!.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Eglv2_ListCannotBeCopied_TheLauncherIsNotClosed()
+    {
+        using var fx = new PresentationFixture();
+        UseEglv2(fx);
+        var main = await fx.CreateReadyMainAsync();
+        File.WriteAllText(fx.Import.BackupRoot, "a file where the backup folder should be");
+        fx.Launcher.SetRunning("EpicGamesLauncher");
+        await main.Launcher.RefreshAsync();
+        main.Launcher.RequestClose();
+
+        await main.Launcher.ConfirmCloseCommand.ExecuteAsync();
+
+        Assert.Equal(0, fx.Launcher.CloseCalls);
+        Assert.Equal(LauncherCloseStatus.Failed, main.Launcher.LastCloseStatus);
+        Assert.Equal(UiText.LauncherListBackupFailed("x", null).Title, main.Launcher.CloseResult!.Title);
+    }
+
+    [Fact]
     public async Task Eglv2_UnreadableList_BlocksImport_WithItsOwnNotice()
     {
         using var fx = new PresentationFixture();
@@ -315,6 +352,9 @@ public sealed class Eglv2PresentationTests
         UiText.RollbackActionText(RollbackActionKind.RecycleEntry, LauncherKind.Eglv2),
         UiText.RollbackRefusalText(RollbackRefusalKind.AlreadyInLauncher),
         UiText.RecoveryRefusalText(RollbackRefusalKind.AlreadyInLauncher),
+        UiText.LauncherListBackupFailed("error", null).Title,
+        UiText.LauncherListBackupFailed("error", null).Message,
+        UiText.WithLauncherListCopy(new Notification(NotificationSeverity.Success, "t", "m"), "folder").Details!,
         UiText.RollbackSomeInLauncherNote([new GameRollbackResult(@"D:\Library\Game", "Game", "ID", [])]),
     ];
 
