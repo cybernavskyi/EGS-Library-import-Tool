@@ -454,8 +454,8 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// After an operation that changed something (whatever its outcome): the launcher state, the unfinished imports,
-    /// the history and the game list are read again, so that every status matches the disk. The caller holds the busy
-    /// state. Never throws.
+    /// the history and the game list are read again, so that every status matches the disk. When no folders are left,
+    /// the previous search results are cleared. The caller holds the busy state. Never throws.
     /// </summary>
     internal async Task RefreshAfterOperationAsync()
     {
@@ -474,6 +474,10 @@ public sealed class MainViewModel : ObservableObject
             {
                 Busy.Update(UiText.ActivityScanning);
                 await Scan.RunScanCoreAsync();
+            }
+            else
+            {
+                Scan.ResetResults();
             }
         }
         catch (Exception ex)
