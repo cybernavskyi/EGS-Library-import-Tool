@@ -27,6 +27,15 @@ public sealed partial class MainView : UserControl
         Close,
     }
 
+    /// <summary>
+    /// Minimum height reserved outside <see cref="BannersScroll"/>: integrated title bar (44 px), status footer
+    /// (28 px), and the active section's minimum usable height (364 px: 49 px toolbar, 85 px narrow filter bar,
+    /// 175 px list + narrow details split keeping one full 54 px game row above the 120 px details pane, and 55 px
+    /// bottom action bar).
+    /// </summary>
+    private const double ReservedChromeAndSectionHeight = 436;
+    private const double MinBannersHeight = 72;
+
     private readonly List<Action> _unsubscribers = [];
     private long _panelVisibilityToken;
     private bool _historySelected;
@@ -190,13 +199,13 @@ public sealed partial class MainView : UserControl
     }
 
     /// <summary>
-    /// The banners take at most a quarter of the height (they scroll), so that the sections keep most of it; the
-    /// operation panel stands to the right and takes at most two fifths of the width.
+    /// Sizes the banner scroll cap by reserving a fixed minimum height for the window chrome and active section
+    /// (so a single blocker banner fits without scrolling at 760×620 while keeping filters, a game row and the
+    /// bottom bar in sight); sizes the operation panel to the right and hides the title-bar version on narrow widths.
     /// </summary>
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        // In a short window the banners get less, so that the list of games stays in sight.
-        BannersScroll.MaxHeight = Math.Max(72, e.NewSize.Height * (e.NewSize.Height < 740 ? 0.18 : 0.24));
+        BannersScroll.MaxHeight = Math.Max(MinBannersHeight, e.NewSize.Height - ReservedChromeAndSectionHeight);
         OperationPanelHost.Width = Math.Clamp(e.NewSize.Width * 0.36, 320, 440);
         TitleVersionText.Visibility = Ui.Show(e.NewSize.Width >= 920);
     }
