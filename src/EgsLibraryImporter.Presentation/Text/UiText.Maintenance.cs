@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Importing;
 using EgsLibraryImporter.Core.Manifests;
 using EgsLibraryImporter.Presentation.Cleanup;
@@ -70,6 +71,10 @@ public static partial class UiText
         RollbackRefusalKind.NotIncomplete => T("This import is already finished or recovered.", "Этот импорт уже завершён или восстановлен.", "Цей імпорт уже завершено або відновлено."),
         RollbackRefusalKind.LockUnavailable => T("Couldn't lock recovery. Close other windows of this app and try again.", "Не удалось получить блокировку для восстановления. Закройте другие окна программы.", "Не вдалося отримати блокування для відновлення. Закрийте інші вікна програми."),
         RollbackRefusalKind.RevisionRepairImpossible => T("The launcher's change counter can't be repaired by recovery. See technical details.", "Счётчик изменений лаунчера не поддаётся автоматическому восстановлению. См. технические детали.", "Лічильник змін лаунчера не вдасться відновити автоматично. Див. технічні подробиці."),
+        RollbackRefusalKind.AlreadyInLauncher => T(
+            "Epic Games Launcher has already added games from this import; recovery doesn't undo that.",
+            "Epic Games Launcher уже добавил игры из этого импорта; восстановление такое не отменяет.",
+            "Epic Games Launcher уже додав ігри з цього імпорту; відновлення такого не скасовує."),
         _ => kind.ToString(),
     };
 
@@ -149,7 +154,7 @@ public static partial class UiText
         _ => phase.ToString(),
     };
 
-    public static string RecoveryProgressText(RollbackProgress progress)
+    public static string RecoveryProgressText(RollbackProgress progress, LauncherKind launcher = LauncherKind.Eosh)
     {
         if (progress.Phase != RollbackPhase.UndoingGame)
         {
@@ -169,7 +174,7 @@ public static partial class UiText
             _ => $"Recovering {GameName(progress.Title, progress.Directory)} ({counter})",
         };
         return progress.Action is { } action
-            ? text + ": " + LowerFirst(RollbackActionText(action)) + "…"
+            ? text + ": " + LowerFirst(RollbackActionText(action, launcher)) + "…"
             : text + "…";
     }
 

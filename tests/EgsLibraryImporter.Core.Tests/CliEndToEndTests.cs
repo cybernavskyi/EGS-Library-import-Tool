@@ -70,6 +70,121 @@ public sealed class CliEndToEndTests
     }
 
     [Fact]
+    public async Task NewLauncher_Scan_Import_Backups_Rollback_OnSandbox()
+    {
+        using var fx = new ImportFixture();
+        fx.Scan.MoveEoshRegistryAway();
+        var list = fx.Scan.UseEglv2();
+        var listBytes = File.ReadAllBytes(list);
+        var dir = fx.CreateFirstGame();
+        var environment = new CliEnvironment(fx.Services);
+        string[] common = ["--epic-data", fx.Scan.EpicRoot, "--backup-dir", fx.BackupRoot];
+        var outputs = new List<string>();
+        var item = Path.Combine(fx.Scan.ManifestsDir(), ScanFixture.Guid1 + ".item");
+
+        var scan = await RunAsync(environment, outputs, ["scan", dir, "--show-egi", .. common]);
+        Assert.Equal(0, scan.Code);
+        Assert.Contains("Launcher: new Epic Games Launcher", scan.Output, StringComparison.Ordinal);
+        Assert.Contains("Registry: " + list, scan.Output, StringComparison.Ordinal);
+        Assert.Contains(".item preview", scan.Output, StringComparison.Ordinal);
+        Assert.Contains("\"InstallationGuid\": \"" + ScanFixture.Guid1 + "\"", scan.Output, StringComparison.Ordinal);
+
+        var status = await RunAsync(environment, outputs, ["launcher", "status", "--epic-data", fx.Scan.EpicRoot]);
+        Assert.Equal(0, status.Code);
+        Assert.Contains("Launcher: new Epic Games Launcher", status.Output, StringComparison.Ordinal);
+
+        var dry = await RunAsync(environment, outputs, ["import", dir, .. common]);
+        Assert.Equal(0, dry.Code);
+        Assert.Contains("Launcher: new Epic Games Launcher", dry.Output, StringComparison.Ordinal);
+        Assert.Contains("Dry run: nothing was written", dry.Output, StringComparison.Ordinal);
+        Assert.Contains(item, dry.Output, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(fx.Scan.ManifestsDir()));
+
+        var import = await RunAsync(environment, outputs, ["import", dir, "--yes", .. common]);
+        Assert.Equal(0, import.Code);
+        Assert.Contains("Import result: Completed", import.Output, StringComparison.Ordinal);
+        Assert.Contains(TextReport.Eglv2StartHint, import.Output, StringComparison.Ordinal);
+        Assert.True(File.Exists(item));
+        Assert.Equal(listBytes, File.ReadAllBytes(list));
+
+        var rescan = await RunAsync(environment, outputs, ["scan", dir, .. common]);
+        Assert.Contains("PendingLauncherImport", rescan.Output, StringComparison.Ordinal);
+
+        var backups = await RunAsync(environment, outputs, ["backups", .. common]);
+        Assert.Equal(0, backups.Code);
+        Assert.Contains("1 imported of 1", backups.Output, StringComparison.Ordinal);
+        Assert.Contains("new launcher (.item files)", backups.Output, StringComparison.Ordinal);
+
+        var rollbackPlan = await RunAsync(environment, outputs, ["rollback", "20261002-120000", .. common]);
+        Assert.Equal(0, rollbackPlan.Code);
+        Assert.Contains("Planned", rollbackPlan.Output, StringComparison.Ordinal);
+        Assert.True(File.Exists(item));
+
+        var rollback = await RunAsync(environment, outputs, ["rollback", "20261002-120000", "--yes", .. common]);
+        Assert.Equal(0, rollback.Code);
+        Assert.Contains("Rollback result: Completed", rollback.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(item));
+        Assert.Equal(listBytes, File.ReadAllBytes(list));
+    }
+
+    [Fact]
+    public async Task NewLauncher_RollbackAfterTheLauncherTookTheGame_IsRefused_ExitCode4()
+    {
+        using var fx = new ImportFixture();
+        fx.Scan.MoveEoshRegistryAway();
+        fx.Scan.UseEglv2();
+        var dir = fx.CreateFirstGame();
+        var environment = new CliEnvironment(fx.Services);
+        string[] common = ["--epic-data", fx.Scan.EpicRoot, "--backup-dir", fx.BackupRoot];
+        Assert.Equal(0, (await RunAsync(environment, [], ["import", dir, "--yes", .. common])).Code);
+        Eglv2ImportTests.LauncherTakes(fx, ScanFixture.Guid1, dir);
+
+        var rollback = await RunAsync(environment, [], ["rollback", "20261002-120000", "--yes", .. common]);
+
+        Assert.Equal(4, rollback.Code);
+        Assert.Contains("Refused (AlreadyInLauncher)", rollback.Output, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(dir, ".egstore", ScanFixture.Guid1 + ".mancpn")));
+    }
+
+    [Fact]
+    public async Task NewLauncher_RollbackWhenTheLauncherTookOneOfTwoGames_UndoesTheOther_AndNamesTheTakenOne()
+    {
+        using var fx = new ImportFixture();
+        fx.Scan.MoveEoshRegistryAway();
+        fx.Scan.UseEglv2();
+        var first = fx.CreateFirstGame();
+        var second = fx.CreateSecondGame();
+        var environment = new CliEnvironment(fx.Services);
+        string[] common = ["--epic-data", fx.Scan.EpicRoot, "--backup-dir", fx.BackupRoot];
+        Assert.Equal(0, (await RunAsync(environment, [], ["import", first, second, "--yes", .. common])).Code);
+        Eglv2ImportTests.LauncherTakes(fx, ScanFixture.Guid2, second, "ns-two", "item-two", "app-two");
+
+        var rollback = await RunAsync(environment, [], ["rollback", "20261002-120000", "--yes", .. common]);
+
+        Assert.Equal(0, rollback.Code);
+        Assert.Contains("Rollback result: Completed", rollback.Output, StringComparison.Ordinal);
+        Assert.Contains("Already in the launcher, not undone (removing a game in the launcher would also delete its files): Second Game", rollback.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(fx.Scan.ManifestsDir(), ScanFixture.Guid1 + ".item")));
+        Assert.True(File.Exists(Path.Combine(second, ".egstore", ScanFixture.Guid2 + ".mancpn")));
+    }
+
+    [Fact]
+    public async Task NoLauncherFound_ImportIsRefused_AndSaysSo()
+    {
+        using var fx = new ImportFixture();
+        fx.Scan.MoveEoshRegistryAway();
+        var dir = fx.CreateFirstGame();
+
+        var result = await RunAsync(new CliEnvironment(fx.Services), [], ["import", dir, "--yes", "--epic-data", fx.Scan.EpicRoot, "--backup-dir", fx.BackupRoot]);
+
+        Assert.NotEqual(0, result.Code);
+        Assert.Contains("Launcher: not found", result.Output, StringComparison.Ordinal);
+        Assert.Contains("No launcher data was found", result.Output, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(fx.BackupRoot));
+        Assert.False(Directory.Exists(fx.Scan.ManifestsDir()));
+    }
+
+    [Fact]
     public async Task Import_WithLauncherRunning_IsRefused_ExitCode4()
     {
         using var fx = new ImportFixture();

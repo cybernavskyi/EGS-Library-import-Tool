@@ -1,4 +1,5 @@
 using System.Security;
+using EgsLibraryImporter.Core.Eglv2;
 using EgsLibraryImporter.Core.Eosh;
 using EgsLibraryImporter.Core.Manifests;
 
@@ -67,7 +68,7 @@ public sealed partial class ImportService
             return new CleanupResult { BackupId = backupId, RefusalKind = CleanupRefusalKind.JournalInvalid, Error = journalError };
         }
 
-        if (!PathComparison.AreEqual(journal.RegistryDirectory, RegistryDir))
+        if (!PathComparison.AreEqual(journal.RegistryDirectory, journal.IsEglv2 ? ManifestsDir : RegistryDir))
         {
             return new CleanupResult { BackupId = backupId, RefusalKind = CleanupRefusalKind.RegistryMismatch, Error = $"The backup belongs to another registry folder: {journal.RegistryDirectory}" };
         }
@@ -105,20 +106,44 @@ public sealed partial class ImportService
         }
 
         var processes = _services.Launcher.GetRegistryProcesses();
-        var snapshot = EoshRegistryReader.Read(RegistryDir);
         string? registryProblem = null;
-        if (!snapshot.DirectoryExists || snapshot.DirectoryError is not null)
+        List<string> registeredDirs;
+        if (CurrentLauncher == LauncherKind.Eglv2)
         {
-            registryProblem = snapshot.DirectoryError ?? "The EOSH registry folder was not found.";
+            // The new launcher: folders it lists now, and folders of .item files waiting for it.
+            var launcher = Eglv2SnapshotReader.Read(_settings.Paths);
+            if (!launcher.IsReadable)
+            {
+                registryProblem = launcher.Error ?? "The new launcher's state cannot be read.";
+            }
+            else if (launcher.PendingItems.Any(i => !i.IsReadable))
+            {
+                registryProblem = "The launcher's Manifests folder has unreadable files ("
+                                  + string.Join(", ", launcher.PendingItems.Where(i => !i.IsReadable).Select(i => Path.GetFileName(i.FilePath)))
+                                  + "); their folders are unknown.";
+            }
+
+            registeredDirs = RegisteredFolderForms(
+                launcher.Installations.Installations.Select(i => i.Dir)
+                    .Concat(launcher.PendingItems.Where(i => i.Item is not null).Select(i => i.Item!.InstallLocation)));
         }
-        else if (snapshot.Entries.Any(e => !e.IsValid))
+        else
         {
-            registryProblem = "The EOSH registry has unreadable entries ("
-                              + string.Join(", ", snapshot.Entries.Where(e => !e.IsValid).Select(e => Path.GetFileName(e.FilePath)))
-                              + "); their folders are unknown.";
+            var snapshot = EoshRegistryReader.Read(RegistryDir);
+            if (!snapshot.DirectoryExists || snapshot.DirectoryError is not null)
+            {
+                registryProblem = snapshot.DirectoryError ?? "The EOSH registry folder was not found.";
+            }
+            else if (snapshot.Entries.Any(e => !e.IsValid))
+            {
+                registryProblem = "The EOSH registry has unreadable entries ("
+                                  + string.Join(", ", snapshot.Entries.Where(e => !e.IsValid).Select(e => Path.GetFileName(e.FilePath)))
+                                  + "); their folders are unknown.";
+            }
+
+            registeredDirs = RegisteredFolderForms(snapshot.ValidEntries.Select(e => e.Record!.Dir));
         }
 
-        var registeredDirs = RegisteredFolderForms(snapshot);
         var warnings = new List<string>();
         var items = new List<CleanupItem>();
         var folderNumber = 0;
@@ -193,12 +218,11 @@ public sealed partial class ImportService
     }
 
     /// <summary>Every registered folder in its lexical form, plus its real path on disk when it is a local folder that exists.</summary>
-    private static List<string> RegisteredFolderForms(EoshRegistrySnapshot snapshot)
+    private static List<string> RegisteredFolderForms(IEnumerable<string?> dirs)
     {
         var forms = new List<string>();
-        foreach (var entry in snapshot.ValidEntries)
+        foreach (var dir in dirs)
         {
-            var dir = entry.Record!.Dir;
             if (string.IsNullOrWhiteSpace(dir))
             {
                 continue;
@@ -399,7 +423,11 @@ public sealed partial class ImportService
                     || IsInside(registered, form)
                     || IsInside(form, registered))
                 {
-                    return Refuse(CleanupRefusalKind.OverlapsRegisteredInstall, $"The folder overlaps a folder registered in EOSH: {registered}");
+                    return Refuse(
+                        CleanupRefusalKind.OverlapsRegisteredInstall,
+                        CurrentLauncher == LauncherKind.Eglv2
+                            ? $"The folder overlaps a folder registered in the launcher's list (or named by a launcher file waiting in Manifests): {registered}"
+                            : $"The folder overlaps a folder registered in EOSH: {registered}");
                 }
             }
         }

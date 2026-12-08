@@ -195,6 +195,54 @@ public sealed class LauncherTests
     }
 
     [Fact]
+    public async Task ListCopyFails_TheLauncherIsNotClosed_AndTheReasonIsShown()
+    {
+        var launcher = new ScriptedLauncher();
+        var busy = new BusyTracker();
+        var calls = 0;
+        var model = new LauncherViewModel(launcher, busy, new NotificationCenter(), () =>
+        {
+            calls++;
+            return new LauncherListBackupResult { Error = "CORE-COPY-FAILED" };
+        });
+        launcher.SetRunning("EpicGamesLauncher");
+        await model.RefreshAsync();
+        model.RequestClose();
+
+        await model.ConfirmCloseCommand.ExecuteAsync();
+
+        Assert.Equal(1, calls);
+        Assert.Equal(0, launcher.CloseCalls);
+        Assert.False(busy.IsBusy);
+        Assert.Equal(LauncherCloseStatus.Failed, model.LastCloseStatus);
+        Assert.Equal(LauncherState.Running, model.State);
+        var notice = model.CloseResult!;
+        Assert.Equal(NotificationSeverity.Error, notice.Severity);
+        Assert.Equal(UiText.LauncherListBackupFailed("x", null).Title, notice.Title);
+        Assert.Contains("left open", notice.Message, StringComparison.Ordinal);
+        Assert.Contains("CORE-COPY-FAILED", notice.Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("CORE-COPY-FAILED", notice.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListCopied_TheLauncherIsClosed_AndTheCopyIsNamedInTheDetails()
+    {
+        var launcher = new ScriptedLauncher();
+        var model = new LauncherViewModel(launcher, new BusyTracker(), new NotificationCenter(), () =>
+            new LauncherListBackupResult { Folder = @"D:\Backups\launcher-close-1", CopiedFiles = [@"D:\Backups\launcher-close-1\installations.jsonl"] });
+        launcher.SetRunning("EpicGamesLauncher");
+        await model.RefreshAsync();
+        model.RequestClose();
+
+        await model.ConfirmCloseCommand.ExecuteAsync();
+
+        Assert.Equal(1, launcher.CloseCalls);
+        Assert.Equal(LauncherCloseStatus.Closed, model.LastCloseStatus);
+        Assert.Equal(NotificationSeverity.Success, model.CloseResult!.Severity);
+        Assert.Contains(@"D:\Backups\launcher-close-1", model.CloseResult.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ExceptionWhileClosing_BecomesAnOutcome_AndClearsBusy()
     {
         var (model, launcher, busy, notifications) = Create();

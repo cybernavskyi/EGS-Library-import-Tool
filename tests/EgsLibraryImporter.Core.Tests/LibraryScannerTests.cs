@@ -654,7 +654,9 @@ public sealed class LibraryScannerTests
         Assert.False(result.RegistryAvailable);
         Assert.Null(result.RegistryRevision);
         Assert.Contains(result.Warnings, w => w.Contains("registry", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(GameStatus.Ready, Assert.Single(result.Games).Status);
+        // Neither launcher was found, so the game is not Ready: there is nothing to register it with.
+        Assert.Equal(LauncherKind.None, result.Launcher);
+        Assert.Equal(GameStatus.LauncherNotFound, Assert.Single(result.Games).Status);
     }
 
     [Fact]

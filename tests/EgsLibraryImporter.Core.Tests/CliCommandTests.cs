@@ -132,6 +132,27 @@ public sealed class CliCommandTests
     }
 
     [Fact]
+    public async Task NoLauncherFound_ScanTextAndJson_SayLauncherNotFound_NotReady()
+    {
+        using var fx = new ImportFixture();
+        fx.Scan.MoveEoshRegistryAway();
+        var dir = fx.CreateFirstGame();
+
+        var text = await RunAsync(fx, "scan", dir);
+        var json = await RunAsync(fx, "scan", dir, "--json");
+
+        Assert.Equal(0, text.Code);
+        Assert.Contains("Status:", text.Output, StringComparison.Ordinal);
+        Assert.Contains("LauncherNotFound", text.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ready", text.Output, StringComparison.Ordinal);
+        Assert.Contains("Summary: 1 game folder(s): LauncherNotFound 1", text.Output, StringComparison.Ordinal);
+
+        Assert.Equal(0, json.Code);
+        using var document = JsonDocument.Parse(json.Output);
+        Assert.Equal("LauncherNotFound", document.RootElement.GetProperty("games")[0].GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task AddOns_ScanListsThem_ImportPlanAndResultShowTheHintOnce()
     {
         const string registeredId = "0123456789ABCDEF0123456789ABCDEF";

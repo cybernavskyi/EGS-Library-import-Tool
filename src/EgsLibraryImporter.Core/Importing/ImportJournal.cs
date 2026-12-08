@@ -105,8 +105,12 @@ public sealed class JournalGame
 
     public string ArtifactId { get; set; } = string.Empty;
 
-    /// <summary>Full path of the <c>.egi</c> the import creates.</summary>
+    /// <summary>Full path of the <c>.egi</c> the import creates (with the new launcher: the <c>.item</c> in the <c>Manifests</c> folder).</summary>
     public string EgiPath { get; set; } = string.Empty;
+
+    /// <summary>New launcher only: lower-case hex SHA-256 of the <c>.item</c> the import writes (to recognize it later).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ItemSha256 { get; set; }
 
     public long RevisionNumber { get; set; }
 
@@ -185,7 +189,22 @@ public sealed class ImportJournal
 
     public string AppVersion { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The registry folder (EOSH), or with the new launcher (<see cref="Launcher"/>) its <c>Manifests</c> folder where the
+    /// <c>.item</c> files are written.
+    /// </summary>
     public string RegistryDirectory { get; set; } = string.Empty;
+
+    /// <summary>
+    /// <see cref="LauncherKind.Eglv2"/> for an import for the new launcher (its <c>registry\</c> copy holds
+    /// <c>installations.jsonl</c>); null (not written) for EOSH, as in journals written before the new launcher.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LauncherKind? Launcher { get; set; }
+
+    /// <summary>True for an import for the new launcher.</summary>
+    [JsonIgnore]
+    public bool IsEglv2 => Launcher == LauncherKind.Eglv2;
 
     public JournalRevision? RevisionBefore { get; set; }
 
@@ -233,8 +252,23 @@ public sealed class ImportJournal
             return "The journal's registry folder is not a local drive path.";
         }
 
+        if (Launcher is not (null or LauncherKind.Eosh or LauncherKind.Eglv2))
+        {
+            return "The journal names an unknown launcher.";
+        }
+
         foreach (var file in BackupFiles)
         {
+            if (IsEglv2)
+            {
+                if (!string.Equals(file.FileName, EpicPaths.Eglv2InstallationsFileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return $"The journal lists a backup file with an invalid name: '{file.FileName}'.";
+                }
+
+                continue;
+            }
+
             if (!IsPlainFileName(file.FileName)
                 || !(file.FileName.EndsWith(".egi", StringComparison.OrdinalIgnoreCase)
                      || string.Equals(file.FileName, EpicPaths.RevisionFileName, StringComparison.OrdinalIgnoreCase)))
@@ -260,10 +294,17 @@ public sealed class ImportJournal
                 return $"The journal has a game folder that is not a local drive path for {game.InstallationId}.";
             }
 
-            var expectedEgi = System.IO.Path.Combine(RegistryDirectory, game.InstallationId + ".egi");
+            var expectedEgi = System.IO.Path.Combine(RegistryDirectory, game.InstallationId + (IsEglv2 ? Eglv2.ItemSerializer.FileExtension : ".egi"));
             if (!string.Equals(game.EgiPath, expectedEgi, StringComparison.OrdinalIgnoreCase))
             {
-                return $"The journal's entry path of {game.InstallationId} is not <registry>\\{game.InstallationId}.egi.";
+                return IsEglv2
+                    ? $"The journal's launcher file path of {game.InstallationId} is not <Manifests>\\{game.InstallationId}.item."
+                    : $"The journal's entry path of {game.InstallationId} is not <registry>\\{game.InstallationId}.egi.";
+            }
+
+            if (IsEglv2 && (game.Replaces.Count > 0 || game.ItemSha256 is not { Length: 64 }))
+            {
+                return $"The journal's launcher file record of {game.InstallationId} is inconsistent.";
             }
 
             var expectedMancpn = System.IO.Path.Combine(game.Directory, ".egstore", game.InstallationId + ".mancpn");

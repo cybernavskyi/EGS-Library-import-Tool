@@ -179,10 +179,17 @@ internal static class AppStartup
         }
 
         // The Epic data root is three levels above the launcher's list of installed games (see EpicPaths.FromEpicDataRoot).
-        var realEpicRoot = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(EpicPaths.CreateDefault().EoshInstalledItemsDir)))
+        var realPaths = EpicPaths.CreateDefault();
+        var realEpicRoot = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(realPaths.EoshInstalledItemsDir)))
             ?? throw new InvalidOperationException("The Epic data folder could not be resolved.");
-        return FolderIdentity.Overlap(epicData, realEpicRoot)
-            ? UiText.ArgumentOverlapsRealEpicData(epicData, realEpicRoot)
+        if (FolderIdentity.Overlap(epicData, realEpicRoot))
+        {
+            return UiText.ArgumentOverlapsRealEpicData(epicData, realEpicRoot);
+        }
+
+        // The new launcher's data (installations.jsonl) lies elsewhere, in the user's local application data.
+        return realPaths.Eglv2DataDir is { } realEglv2 && FolderIdentity.Overlap(epicData, realEglv2)
+            ? UiText.ArgumentOverlapsRealEpicData(epicData, realEglv2)
             : null;
     }
 

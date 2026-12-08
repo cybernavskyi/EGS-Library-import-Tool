@@ -570,6 +570,9 @@ public static partial class UiText
         GameStatus.UnsupportedManifest => T("Can't be read", "Не читается", "Не читається"),
         GameStatus.MancpnConflict => T("Conflicting game info", "Конфликт служебного файла", "Конфлікт службового файлу"),
         GameStatus.AlreadyRegistered => T("Already in launcher", "Уже в лаунчере", "Уже в лаунчері"),
+        GameStatus.PendingLauncherImport => T("Waiting for launcher start", "Ждёт запуска лаунчера", "Чекає запуску лаунчера"),
+        GameStatus.LauncherListUnavailable => T("Launcher list unreadable", "Список лаунчера не читается", "Список лаунчера не читається"),
+        GameStatus.LauncherNotFound => T("Launcher not found", "Лаунчер не найден", "Лаунчер не знайдено"),
         _ => status.ToString(),
     };
 
@@ -616,6 +619,18 @@ public static partial class UiText
             "Epic Games Launcher already recognizes this game in this folder.",
             "Epic Games Launcher уже видит эту игру в данной папке.",
             "Epic Games Launcher уже бачить цю гру в цій теці."),
+        GameStatus.PendingLauncherImport => T(
+            "The file for the launcher is already in place. The launcher adds the game the next time it starts.",
+            "Файл для лаунчера уже на месте. Лаунчер добавит игру при следующем запуске.",
+            "Файл для лаунчера вже на місці. Лаунчер додасть гру під час наступного запуску."),
+        GameStatus.LauncherListUnavailable => T(
+            "The launcher's list of installed games can't be read, so it's unknown whether this game is already there.",
+            "Не удаётся прочитать список установленных игр лаунчера, поэтому неизвестно, есть ли там уже эта игра.",
+            "Не вдається прочитати список встановлених ігор лаунчера, тож невідомо, чи є там уже ця гра."),
+        GameStatus.LauncherNotFound => T(
+            "Epic Games Launcher's data wasn't found on this computer, so the game can't be added yet.",
+            "На этом компьютере не найдены данные Epic Games Launcher, поэтому добавить игру пока нельзя.",
+            "На цьому комп’ютері не знайдено даних Epic Games Launcher, тому додати гру поки не можна."),
         _ => status.ToString(),
     };
 
@@ -665,6 +680,15 @@ public static partial class UiText
             "Nothing to do. If the launcher doesn't show the game, restart it.",
             "Ничего делать не нужно. Если игра не видна в лаунчере, перезапустите его.",
             "Нічого робити не потрібно. Якщо гри не видно в лаунчері, перезапустіть його."),
+        GameStatus.PendingLauncherImport => Eglv2LauncherStartHint,
+        GameStatus.LauncherListUnavailable => T(
+            "Start Epic Games Launcher once, close it and search again. The note at the top tells more.",
+            "Запустите Epic Games Launcher, закройте его и повторите поиск. Подробнее — в сообщении вверху.",
+            "Запустіть Epic Games Launcher, закрийте його й повторіть пошук. Докладніше — у повідомленні вгорі."),
+        GameStatus.LauncherNotFound => T(
+            "Install Epic Games Launcher, start it, sign in, close it and search again.",
+            "Установите Epic Games Launcher, запустите его, войдите в аккаунт, закройте и повторите поиск.",
+            "Встановіть Epic Games Launcher, запустіть його, увійдіть в акаунт, закрийте та повторіть пошук."),
         _ => status.ToString(),
     };
 

@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core;
 using EgsLibraryImporter.Core.Importing;
 using EgsLibraryImporter.Presentation.Infrastructure;
 using EgsLibraryImporter.Presentation.Recovery;
@@ -76,6 +77,9 @@ public sealed class RollbackFlowViewModel : ObservableObject
     private string? _progressNote;
     private double _progressFraction;
     private RollbackResult? _result;
+
+    /// <summary>The launcher of the import being undone (from the trial run).</summary>
+    private LauncherKind _launcher = LauncherKind.Eosh;
     private IReadOnlyList<RollbackGameItem> _gameResults = [];
     private int _runId;
 
@@ -370,7 +374,8 @@ public sealed class RollbackFlowViewModel : ObservableObject
                 return;
             }
 
-            PlannedGames = result.Games.Select(g => ToItem(g, isPlan: true)).ToList();
+            _launcher = result.Launcher;
+            PlannedGames = result.Games.Select(g => ToItem(g, isPlan: true, _launcher)).ToList();
             RepairsRevision = result.RevisionRepaired;
             ConfirmationNotes = result.RevisionRepaired
                 ? [UiText.RollbackKeepLauncherClosedNote, UiText.RollbackRevisionRepairNote]
@@ -378,7 +383,11 @@ public sealed class RollbackFlowViewModel : ObservableObject
             _hasWork = result.RevisionRepaired || result.Games.Any(g => g.Actions.Any(a => a.Status == RollbackActionStatus.Planned));
             if (_hasWork)
             {
-                SetStatus(UiText.RollbackConfirmTitle(_timeText ?? UiText.UnknownTime), UiText.RollbackConfirmText, ResultDetails(result), NotificationSeverity.Info);
+                SetStatus(
+                    UiText.RollbackConfirmTitle(_timeText ?? UiText.UnknownTime),
+                    UiText.Sentences(UiText.RollbackConfirmTextFor(result.Launcher), InLauncherNote(result)),
+                    ResultDetails(result),
+                    NotificationSeverity.Info);
             }
             else
             {
@@ -540,7 +549,7 @@ public sealed class RollbackFlowViewModel : ObservableObject
 
     private void ApplyProgress(RollbackProgress progress)
     {
-        ProgressText = UiText.RollbackProgressText(progress);
+        ProgressText = UiText.RollbackProgressText(progress, _launcher);
         ProgressNote = UiText.RollbackProgressNote(progress);
         ProgressFraction = progress.Phase switch
         {
@@ -556,10 +565,11 @@ public sealed class RollbackFlowViewModel : ObservableObject
         Result = result;
         ProgressText = null;
         ProgressNote = null;
-        GameResults = result.Games.Select(g => ToItem(g, isPlan: false)).ToList();
+        _launcher = result.Launcher;
+        GameResults = result.Games.Select(g => ToItem(g, isPlan: false, _launcher)).ToList();
         RefusalKind = result.Refusal?.Kind;
         RefusalText = result.Refusal is { } refusal ? UiText.RollbackRefusalText(refusal.Kind) : null;
-        var text = UiText.RollbackOutcomeText(result.Outcome);
+        var text = UiText.Sentences(UiText.RollbackOutcomeText(result.Outcome), InLauncherNote(result));
         SetStatus(
             UiText.RollbackOutcomeTitle(result.Outcome),
             RefusalText is { } reason ? UiText.Sentences(text, reason) : text,
@@ -577,13 +587,17 @@ public sealed class RollbackFlowViewModel : ObservableObject
         State = RollbackFlowState.Finished;
     }
 
-    private static RollbackGameItem ToItem(GameRollbackResult game, bool isPlan)
+    /// <summary>The games the launcher already added (kept by a rollback that undoes the others); empty when none.</summary>
+    private static string InLauncherNote(RollbackResult result) =>
+        result.Refusal is null && result.GamesInLauncher.Count > 0 ? UiText.RollbackSomeInLauncherNote(result.GamesInLauncher) : string.Empty;
+
+    private static RollbackGameItem ToItem(GameRollbackResult game, bool isPlan, LauncherKind launcher)
     {
         var actions = game.Actions
             .Select(a => new RollbackActionItem(
                 a.Kind,
                 a.Status,
-                UiText.RollbackActionText(a.Kind),
+                UiText.RollbackActionText(a.Kind, launcher),
                 UiText.RollbackActionStatusText(a.Kind, a.Status),
                 a.Path,
                 a.Reason is null ? null : UiText.TechnicalLine(a.Path, a.Reason)))
@@ -639,6 +653,7 @@ public sealed class RollbackFlowViewModel : ObservableObject
     {
         _runId++;
         _hasWork = false;
+        _launcher = LauncherKind.Eosh;
         BackupId = null;
         TimeText = null;
         RefusalKind = null;

@@ -1,4 +1,5 @@
 using EgsLibraryImporter.Core;
+using EgsLibraryImporter.Core.Eglv2;
 using EgsLibraryImporter.Core.Eosh;
 
 namespace EgsLibraryImporter.Presentation.Folders;
@@ -71,6 +72,13 @@ internal static class FolderPaths
     /// </summary>
     public static IReadOnlyList<string> FindSuggestions(EpicPaths paths)
     {
+        if (paths.DetectLauncher() == LauncherKind.Eglv2 && paths.Eglv2InstallationsPath is { } list)
+        {
+            // The new launcher: games (not add-ons) of its installations list.
+            var installations = Eglv2InstallationsReader.Read(list);
+            return FindSuggestions(installations.Installations.Where(i => !i.IsAddOn).Select(i => i.Dir), Directory.Exists, IsOnLocalDrive);
+        }
+
         var snapshot = EoshRegistryReader.Read(paths.EoshInstalledItemsDir);
         return FindSuggestions(snapshot.ValidEntries.Select(e => e.Record!.Dir), Directory.Exists, IsOnLocalDrive);
     }

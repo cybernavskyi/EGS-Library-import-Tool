@@ -247,7 +247,8 @@ public sealed class ScanViewModel : ObservableObject
     /// <summary>D4: games that cannot be imported (matches scan summary; excludes ConflictReplaceable).</summary>
     public int IssuesCount => Games.Count(g => g.IsProblem);
 
-    public int RegisteredCount => Games.Count(g => g.IsAlreadyRegistered);
+    /// <summary>Games in the launcher already, or waiting for the new launcher's next start.</summary>
+    public int RegisteredCount => Games.Count(g => g.IsInLauncherOrPending);
 
     public bool HasReadyGames => ReadyCount > 0;
 
@@ -337,7 +338,7 @@ public sealed class ScanViewModel : ObservableObject
 
             Games.Clear();
             Notices.Clear();
-            var items = GameItemViewModel.Sort(result.Games.Select(g => new GameItemViewModel(g)));
+            var items = GameItemViewModel.Sort(result.Games.Select(g => new GameItemViewModel(g, result.Launcher)));
             foreach (var item in items)
             {
                 if (item.CanImport)
@@ -508,7 +509,7 @@ public sealed class ScanViewModel : ObservableObject
 
     private void ApplyResult(ScanResult result)
     {
-        var items = GameItemViewModel.Sort(result.Games.Select(g => new GameItemViewModel(g)));
+        var items = GameItemViewModel.Sort(result.Games.Select(g => new GameItemViewModel(g, result.Launcher)));
         foreach (var item in items)
         {
             item.PropertyChanged += OnGamePropertyChanged;
@@ -602,7 +603,7 @@ public sealed class ScanViewModel : ObservableObject
     {
         GameFilterKind.Ready => game.Status == GameStatus.Ready,
         GameFilterKind.Issues => game.IsProblem,
-        GameFilterKind.Registered => game.IsAlreadyRegistered,
+        GameFilterKind.Registered => game.IsInLauncherOrPending,
         _ => true,
     };
 
