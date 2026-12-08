@@ -205,6 +205,7 @@ internal sealed partial class BackupStore
             {
                 Id = id,
                 Path = FolderOf(id),
+                Launcher = journal.Launcher ?? LauncherKind.Eosh,
                 CreatedAt = journal.CreatedAt,
                 AppVersion = journal.AppVersion,
                 RevisionNumberBefore = journal.RevisionBefore?.Number,

@@ -36,7 +36,7 @@ public sealed class EpicLauncherTests
     public void DefaultServiceNames_AreTheKnownEpicHelpers()
     {
         Assert.Equal(
-            new[] { "EpicGamesLauncher", "EpicWebHelper", "EpicOnlineServicesUserHelper", "EOSOverlayRenderer-Win64-Shipping", "UnrealCEFSubProcess", "CrashReportClient" },
+            new[] { "EpicGamesLauncher", "EpicWebHelper", "EpicOnlineServicesUserHelper", "EOSOverlayRenderer-Win64-Shipping", "UnrealCEFSubProcess", "CrashReportClient", "msedgewebview2" },
             EpicLauncher.DefaultServiceProcessNames);
     }
 
@@ -287,6 +287,152 @@ public sealed class EpicLauncherTests
         {
             KillOwn(started, launcherName, otherName);
         }
+    }
+
+    /// <summary>
+    /// The new launcher runs its web view as <c>msedgewebview2</c> children (which start their own children). With the
+    /// default names they are the launcher's service processes; a web view of another program is not in the tree and
+    /// does not count. Fake process list with ids and start times that match no real process.
+    /// </summary>
+    [Fact]
+    public async Task WebViewInTheLauncherTree_IsAServiceProcess_WithTheDefaultNames()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only.");
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var launcherName = $"egsli-fake-launcher-{tag}";
+        var session = CurrentSession();
+        var never = new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        const int launcherId = 2_147_483_000;
+        const int otherAppId = 2_147_483_400;
+        var launcher = new EpicLauncher(launcherName, $"egsli-fake-helper-{tag}")
+        {
+            SnapshotSource = () =>
+            [
+                new EpicLauncher.ProcessEntry(launcherId, 4, launcherName, session, never),
+                new EpicLauncher.ProcessEntry(launcherId + 4, launcherId, "msedgewebview2", session, never.AddSeconds(1)),
+                new EpicLauncher.ProcessEntry(launcherId + 8, launcherId + 4, "msedgewebview2", session, never.AddSeconds(2)),
+                new EpicLauncher.ProcessEntry(otherAppId, 4, "SomeOtherApp", session, never),
+                new EpicLauncher.ProcessEntry(otherAppId + 4, otherAppId, "msedgewebview2", session, never.AddSeconds(1)),
+            ],
+        };
+
+        var result = await launcher.CloseLauncherAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal(LauncherCloseStatus.Closed, result.Status);
+        Assert.Empty(result.OtherProcesses);
+    }
+
+    [Fact]
+    public async Task WebViewAndAGameInTheLauncherTree_OnlyTheGameIsAnotherProgram()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only.");
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var launcherName = $"egsli-fake-launcher-{tag}";
+        var session = CurrentSession();
+        var never = new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        const int launcherId = 2_147_483_000;
+        var launcher = new EpicLauncher(launcherName, $"egsli-fake-helper-{tag}")
+        {
+            SnapshotSource = () =>
+            [
+                new EpicLauncher.ProcessEntry(launcherId, 4, launcherName, session, never),
+                new EpicLauncher.ProcessEntry(launcherId + 4, launcherId, "msedgewebview2", session, never.AddSeconds(1)),
+                new EpicLauncher.ProcessEntry(launcherId + 8, launcherId, "SomeGame", session, never.AddSeconds(1)),
+            ],
+        };
+
+        var result = await launcher.CloseLauncherAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+
+        Assert.Equal(LauncherCloseStatus.OtherProcessesRunning, result.Status);
+        var other = Assert.Single(result.OtherProcesses);
+        Assert.Equal("SomeGame", other.Name);
+    }
+
+    /// <summary>
+    /// Real processes: two copies of <c>cmd.exe</c> named <c>msedgewebview2.exe</c> in separate folders, one started by
+    /// the fake launcher and one by the test. Closing the launcher ends the one in its tree and leaves the other running.
+    /// The test tracks its own copies by process id and path; it never acts on processes by the name msedgewebview2.
+    /// </summary>
+    [Fact]
+    public async Task Real_WebViewInTheLauncherTree_IsClosed_WebViewOutsideIsNotTouched()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only.");
+        using var temp = new TempDirectory();
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var launcherName = $"egsli-fake-launcher-{tag}";
+        var helperName = $"egsli-fake-helper-{tag}";
+        var launcherExe = CopyCmd(temp, launcherName);
+        var insideExe = CopyCmdInto(temp.Combine("inside"), "msedgewebview2");
+        var outsideExe = CopyCmdInto(temp.Combine("outside"), "msedgewebview2");
+        var started = new List<Process>();
+        try
+        {
+            var outside = Start(outsideExe, "/c ping -n 120 127.0.0.1 >nul");
+            started.Add(outside);
+            var launcherProcess = Start(launcherExe, $"/c \"\"{insideExe}\" /c ping -n 120 127.0.0.1 >nul\"");
+            started.Add(launcherProcess);
+            Process? inside = null;
+            await WaitUntil(() => (inside = FindOwnCopy(insideExe)) is not null, TimeSpan.FromSeconds(10));
+            Assert.NotNull(inside);
+            started.Add(inside);
+            Assert.NotEqual(outside.Id, inside.Id);
+
+            var launcher = new EpicLauncher(launcherName, helperName, [.. EpicLauncher.DefaultServiceProcessNames, "PING", "conhost"]);
+            var result = await launcher.CloseLauncherAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+
+            Assert.Equal(LauncherCloseStatus.Closed, result.Status);
+            Assert.Empty(result.OtherProcesses);
+            Assert.True(launcherProcess.WaitForExit(5000));
+            Assert.True(inside.WaitForExit(5000));
+            Assert.False(outside.HasExited);
+        }
+        finally
+        {
+            KillOwn(started, launcherName);
+        }
+    }
+
+    private static int CurrentSession()
+    {
+        using var current = Process.GetCurrentProcess();
+        return current.SessionId;
+    }
+
+    private static string CopyCmdInto(string directory, string name)
+    {
+        Directory.CreateDirectory(directory);
+        var target = Path.Combine(directory, name + ".exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), target);
+        return target;
+    }
+
+    /// <summary>The running copy started from exactly this file, or null. Processes whose path cannot be read are skipped.</summary>
+    private static Process? FindOwnCopy(string exePath)
+    {
+        Process? found = null;
+        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exePath)))
+        {
+            string? file = null;
+            try
+            {
+                file = process.MainModule?.FileName;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+            {
+                // Another program's process: its path is not ours to read.
+            }
+
+            if (found is null && file is not null && string.Equals(Path.GetFullPath(file), Path.GetFullPath(exePath), StringComparison.OrdinalIgnoreCase))
+            {
+                found = process;
+            }
+            else
+            {
+                process.Dispose();
+            }
+        }
+
+        return found;
     }
 
     private static string CopyCmd(TempDirectory temp, string name)

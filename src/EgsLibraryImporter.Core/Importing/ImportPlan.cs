@@ -1,3 +1,4 @@
+using EgsLibraryImporter.Core.Eglv2;
 using EgsLibraryImporter.Core.Eosh;
 using EgsLibraryImporter.Core.Scanning;
 
@@ -17,13 +18,13 @@ public sealed record PlannedGame
 
     public string InstallationId => Draft.InstallationId;
 
-    /// <summary>Revision this game's entry gets; also the number written to <c>Revision.json</c> after this game.</summary>
+    /// <summary>Revision this game's entry gets; also the number written to <c>Revision.json</c> after this game (EOSH; default with the new launcher).</summary>
     public required EoshRevision Revision { get; init; }
 
-    /// <summary>Full path of the new <c>.egi</c> file.</summary>
+    /// <summary>Full path of the new <c>.egi</c> file, or with the new launcher of the new <c>.item</c> file in the <c>Manifests</c> folder.</summary>
     public required string EgiPath { get; init; }
 
-    /// <summary>Exact bytes of the new <c>.egi</c>.</summary>
+    /// <summary>Exact bytes of the new <c>.egi</c> (or <c>.item</c> with the new launcher).</summary>
     public required byte[] EgiBytes { get; init; }
 
     public required string MancpnPath { get; init; }
@@ -89,12 +90,18 @@ public sealed record RejectedGame(string Directory, string? Title, GameStatus St
 
 public sealed record ImportPlan
 {
+    /// <summary>The launcher the plan writes for. With <see cref="LauncherKind.Eglv2"/> <see cref="RegistryDirectory"/> is the <c>Manifests</c> folder.</summary>
+    public LauncherKind Launcher { get; init; } = LauncherKind.Eosh;
+
     public required string RegistryDirectory { get; init; }
 
     /// <summary><c>Revision.json</c> content the plan was built on.</summary>
     public required EoshRevision BaseRevision { get; init; }
 
     public required RegistryFingerprint Fingerprint { get; init; }
+
+    /// <summary>New launcher only: its state when the plan was built (installations list and waiting <c>.item</c> files).</summary>
+    public Eglv2Fingerprint? Eglv2Fingerprint { get; init; }
 
     /// <summary>Games in the order they will be written.</summary>
     public required IReadOnlyList<PlannedGame> Games { get; init; }

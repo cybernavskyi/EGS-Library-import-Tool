@@ -103,6 +103,11 @@ public sealed partial class ImportService
             return Refuse(RollbackRefusalKind.JournalInvalid, journalError ?? "The journal cannot be read.");
         }
 
+        if (journal.IsEglv2)
+        {
+            return UndoEglv2Locked(backupId, journal, dryRun, mode, progress);
+        }
+
         if (!PathComparison.AreEqual(journal.RegistryDirectory, RegistryDir))
         {
             return Refuse(RollbackRefusalKind.RegistryMismatch, $"The backup belongs to another registry folder: {journal.RegistryDirectory}");
@@ -197,7 +202,7 @@ public sealed partial class ImportService
             revisionRepair = new EoshRevision(backupRevision.Timestamp, max + 1);
         }
 
-        var laterOwned = LaterImportOwners(backupId);
+        var laterOwned = LaterImportOwners(backupId, RegistryDir);
         var plans = new List<GameUndoPlan>();
         var removed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -729,13 +734,13 @@ public sealed partial class ImportService
         }
     }
 
-    /// <summary>Installation ids that a later, not undone import of this registry wrote.</summary>
-    private HashSet<string> LaterImportOwners(string backupId)
+    /// <summary>Installation ids that a later, not undone import of the registry folder <paramref name="registryDirectory"/> wrote.</summary>
+    private HashSet<string> LaterImportOwners(string backupId, string registryDirectory)
     {
         var owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (id, other) in _backups.ListOwn())
         {
-            if (!BackupStore.IsNewer(id, backupId) || !PathComparison.AreEqual(other.RegistryDirectory, RegistryDir))
+            if (!BackupStore.IsNewer(id, backupId) || !PathComparison.AreEqual(other.RegistryDirectory, registryDirectory))
             {
                 continue;
             }

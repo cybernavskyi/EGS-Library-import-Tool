@@ -65,8 +65,10 @@ public sealed partial class ImportService
     /// </summary>
     public IReadOnlyList<BackupInfo> FindIncompleteImports()
     {
+        // With the new launcher its Manifests folder is the registry folder of the journals.
+        var registry = CurrentRegistryDir;
         var ids = _backups.ListOwn()
-            .Where(o => o.Journal.IsIncomplete && PathComparison.AreEqual(o.Journal.RegistryDirectory, RegistryDir))
+            .Where(o => o.Journal.IsIncomplete && PathComparison.AreEqual(o.Journal.RegistryDirectory, registry))
             .Select(o => o.Id)
             .ToHashSet(StringComparer.Ordinal);
         return _backups.List().Where(b => ids.Contains(b.Id)).ToList();
@@ -92,6 +94,11 @@ public sealed partial class ImportService
     public ImportResult Import(ImportPlan plan, IProgress<ImportProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
+        if (plan.Launcher == LauncherKind.Eglv2)
+        {
+            return ImportEglv2(plan, progress);
+        }
+
         if (!PathComparison.AreEqual(plan.RegistryDirectory, RegistryDir))
         {
             throw new ArgumentException("The plan was built for another registry folder.", nameof(plan));
@@ -162,33 +169,9 @@ public sealed partial class ImportService
                 processes);
         }
 
-        var incomplete = FindIncompleteImports();
-        if (incomplete.Count > 0)
+        if (RefuseForEarlierImports(plan, results) is { } earlier)
         {
-            var ids = incomplete.Select(b => b.Id).ToList();
-            return Refuse(
-                    plan,
-                    results,
-                    ImportRefusalKind.IncompleteImportPending,
-                    $"An earlier import was interrupted ({string.Join(", ", ids)}); recover it first.",
-                    plan.Games)
-                with { IncompleteBackupIds = ids };
-        }
-
-        var possiblyInterrupted = _backups.ListPossiblyInterrupted();
-        if (possiblyInterrupted.Count > 0)
-        {
-            var ids = possiblyInterrupted.Select(b => b.Id).ToList();
-            var first = possiblyInterrupted[0];
-            return Refuse(
-                    plan,
-                    results,
-                    ImportRefusalKind.PossiblyInterruptedImport,
-                    $"Backup folder {_backups.FolderOf(first.Id)} has a registry copy but no usable journal ({first.Error}); an earlier import may have been interrupted there"
-                    + (ids.Count > 1 ? $" (also: {string.Join(", ", ids.Skip(1))})" : string.Empty)
-                    + $". Check the registry and that folder; if nothing is left to undo, dismiss that backup folder (it is moved to the Recycle Bin).",
-                    plan.Games)
-                with { PossiblyInterruptedBackupIds = ids };
+            return earlier;
         }
 
         if (plan.Fingerprint.DescribeDifference(RegistryFingerprint.Capture(RegistryDir)) is { } difference)
@@ -387,6 +370,41 @@ public sealed partial class ImportService
         };
     }
 
+    /// <summary>An interrupted import, or a backup folder without a usable journal, blocks every new import.</summary>
+    private ImportResult? RefuseForEarlierImports(ImportPlan plan, List<GameImportResult> results)
+    {
+        var incomplete = FindIncompleteImports();
+        if (incomplete.Count > 0)
+        {
+            var ids = incomplete.Select(b => b.Id).ToList();
+            return Refuse(
+                    plan,
+                    results,
+                    ImportRefusalKind.IncompleteImportPending,
+                    $"An earlier import was interrupted ({string.Join(", ", ids)}); recover it first.",
+                    plan.Games)
+                with { IncompleteBackupIds = ids };
+        }
+
+        var possiblyInterrupted = _backups.ListPossiblyInterrupted();
+        if (possiblyInterrupted.Count > 0)
+        {
+            var ids = possiblyInterrupted.Select(b => b.Id).ToList();
+            var first = possiblyInterrupted[0];
+            return Refuse(
+                    plan,
+                    results,
+                    ImportRefusalKind.PossiblyInterruptedImport,
+                    $"Backup folder {_backups.FolderOf(first.Id)} has a registry copy but no usable journal ({first.Error}); an earlier import may have been interrupted there"
+                    + (ids.Count > 1 ? $" (also: {string.Join(", ", ids.Skip(1))})" : string.Empty)
+                    + $". Check the registry and that folder; if nothing is left to undo, dismiss that backup folder (it is moved to the Recycle Bin).",
+                    plan.Games)
+                with { PossiblyInterruptedBackupIds = ids };
+        }
+
+        return null;
+    }
+
     private static IReadOnlyList<string> UnreadableEntryNames(EoshRegistrySnapshot snapshot) =>
         snapshot.Entries.Where(e => !e.IsValid).Select(e => Path.GetFileName(e.FilePath)).ToList();
 
@@ -401,7 +419,7 @@ public sealed partial class ImportService
     };
 
     /// <summary>Per-game checks right before writing. Returns the game (with the final <c>.mancpn</c> action) or the rejection.</summary>
-    private (PlannedGame? Game, ImportRejectionKind Kind, string Reason) CheckGame(PlannedGame game)
+    private (PlannedGame? Game, ImportRejectionKind Kind, string Reason) CheckGame(PlannedGame game, bool eglv2 = false)
     {
         var draft = game.Draft;
         if (!Identifiers.IsInstallationId(game.InstallationId)
@@ -437,7 +455,13 @@ public sealed partial class ImportService
             return (null, ImportRejectionKind.ReparsePoint, "The game folder or its .egstore is a junction or symbolic link.");
         }
 
-        if (File.Exists(game.EgiPath) && !game.Replaces.Any(r => PathComparison.AreEqual(r.EgiFilePath, game.EgiPath)))
+        if (eglv2 && File.Exists(game.EgiPath))
+        {
+            // Never overwritten: an .item with this name waits for the launcher (ours from an earlier run, or another one).
+            return (null, ImportRejectionKind.TargetEntryExists, $"The launcher's Manifests folder already has {Path.GetFileName(game.EgiPath)}.");
+        }
+
+        if (!eglv2 && File.Exists(game.EgiPath) && !game.Replaces.Any(r => PathComparison.AreEqual(r.EgiFilePath, game.EgiPath)))
         {
             return EoshRegistryReader.ReadEntry(game.EgiPath).IsValid
                 ? (null, ImportRejectionKind.TargetEntryExists, $"The registry already has {Path.GetFileName(game.EgiPath)}.")
@@ -618,9 +642,9 @@ public sealed partial class ImportService
     };
 
     /// <summary>Moves <c>*.egsli-tmp</c> left by an earlier failed run (registry folder and the games' <c>.egstore</c>) to the Recycle Bin.</summary>
-    private void RecycleTempFiles(IReadOnlyList<PlannedGame> games, List<string> recycled, List<string> warnings)
+    private void RecycleTempFiles(IReadOnlyList<PlannedGame> games, List<string> recycled, List<string> warnings, string? registryFolder = null)
     {
-        var folders = new List<string> { RegistryDir };
+        var folders = new List<string> { registryFolder ?? RegistryDir };
         folders.AddRange(games.Select(g => Path.GetDirectoryName(g.MancpnPath)!).Distinct(StringComparer.OrdinalIgnoreCase));
         foreach (var folder in folders)
         {

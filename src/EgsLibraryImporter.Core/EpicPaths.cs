@@ -1,5 +1,21 @@
 namespace EgsLibraryImporter.Core;
 
+/// <summary>Which Epic Games Launcher the importer works with.</summary>
+public enum LauncherKind
+{
+    /// <summary>Neither the data of the new launcher nor the EOSH registry folder was found.</summary>
+    None,
+
+    /// <summary>The old launcher: EOSH registry (<c>InstalledItems\*.egi</c> + <c>Revision.json</c>).</summary>
+    Eosh,
+
+    /// <summary>
+    /// The new launcher (eglv2): its own list <c>installations.jsonl</c> (read only); games are registered through
+    /// <c>.item</c> files in the old launcher's <c>Manifests</c> folder, which it imports when it starts.
+    /// </summary>
+    Eglv2,
+}
+
 /// <summary>
 /// Locations of the Epic system data the importer reads. Nothing in the core hardcodes these paths;
 /// callers pass an instance, normally created by <see cref="CreateDefault"/>.
@@ -10,15 +26,57 @@ public sealed record EpicPaths(string EoshInstalledItemsDir, string CatalogCache
 {
     public const string RevisionFileName = "Revision.json";
 
+    /// <summary>Folder name of the new launcher's data under <c>%LOCALAPPDATA%</c> (and under a test Epic data root).</summary>
+    public const string Eglv2FolderName = "com.epicgames.eglv2";
+
+    /// <summary>The new launcher's list of installations.</summary>
+    public const string Eglv2InstallationsFileName = "installations.jsonl";
+
     public string EoshRevisionFilePath => Path.Combine(EoshInstalledItemsDir, RevisionFileName);
 
-    /// <summary>Builds paths from the Epic data root, i.e. the folder that is <c>%ProgramData%\Epic</c> by default.</summary>
+    /// <summary>
+    /// Data folder of the new launcher (<c>%LOCALAPPDATA%\com.epicgames.eglv2</c>); null when the new launcher is not
+    /// considered at all.
+    /// </summary>
+    public string? Eglv2DataDir { get; init; }
+
+    /// <summary>
+    /// The old launcher's <c>Manifests</c> folder (<c>%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests</c>): the new
+    /// launcher imports <c>&lt;InstallationGuid&gt;.item</c> files from it when it starts. Null when unknown.
+    /// </summary>
+    public string? LauncherManifestsDir { get; init; }
+
+    /// <summary><c>installations.jsonl</c> of the new launcher; null when <see cref="Eglv2DataDir"/> is null.</summary>
+    public string? Eglv2InstallationsPath => Eglv2DataDir is null ? null : Path.Combine(Eglv2DataDir, Eglv2InstallationsFileName);
+
+    /// <summary>
+    /// The launcher whose data is on disk now: the new launcher when its <c>installations.jsonl</c> exists (it wins even
+    /// when an old EOSH folder is left), otherwise EOSH when its registry folder exists, otherwise none.
+    /// </summary>
+    public LauncherKind DetectLauncher()
+    {
+        if (LauncherManifestsDir is not null && Eglv2InstallationsPath is { } list && FileExistsSafe(list))
+        {
+            return LauncherKind.Eglv2;
+        }
+
+        return DirectoryExistsSafe(EoshInstalledItemsDir) ? LauncherKind.Eosh : LauncherKind.None;
+    }
+
+    /// <summary>
+    /// Builds paths from the Epic data root, i.e. the folder that is <c>%ProgramData%\Epic</c> by default. The new
+    /// launcher's data folder is taken as <c>&lt;root&gt;\com.epicgames.eglv2</c>: a test root holds everything in one place.
+    /// </summary>
     public static EpicPaths FromEpicDataRoot(string epicDataRoot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(epicDataRoot);
         return new EpicPaths(
             Path.Combine(epicDataRoot, "EpicOnlineServicesShared", "InstallHelper", "InstalledItems"),
-            Path.Combine(epicDataRoot, "EpicGamesLauncher", "Data", "Catalog", "catcache.bin"));
+            Path.Combine(epicDataRoot, "EpicGamesLauncher", "Data", "Catalog", "catcache.bin"))
+        {
+            LauncherManifestsDir = Path.Combine(epicDataRoot, "EpicGamesLauncher", "Data", "Manifests"),
+            Eglv2DataDir = Path.Combine(epicDataRoot, Eglv2FolderName),
+        };
     }
 
     public static EpicPaths FromProgramData(string programDataDir)
@@ -27,6 +85,7 @@ public sealed record EpicPaths(string EoshInstalledItemsDir, string CatalogCache
         return FromEpicDataRoot(Path.Combine(programDataDir, "Epic"));
     }
 
+    /// <summary>The real paths of this computer: <c>%ProgramData%\Epic</c> and <c>%LOCALAPPDATA%\com.epicgames.eglv2</c>.</summary>
     public static EpicPaths CreateDefault()
     {
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
@@ -35,6 +94,44 @@ public sealed record EpicPaths(string EoshInstalledItemsDir, string CatalogCache
             throw new InvalidOperationException("The ProgramData folder could not be resolved.");
         }
 
-        return FromProgramData(programData);
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrEmpty(local))
+        {
+            throw new InvalidOperationException("The LocalApplicationData folder could not be resolved.");
+        }
+
+        return FromProgramData(programData) with { Eglv2DataDir = DefaultEglv2DataDir(local) };
+    }
+
+    /// <summary><c>&lt;localAppData&gt;\com.epicgames.eglv2</c>.</summary>
+    public static string DefaultEglv2DataDir(string localAppData) => Path.Combine(localAppData, Eglv2FolderName);
+
+    private static bool FileExistsSafe(string path)
+    {
+        try
+        {
+            return File.Exists(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static bool DirectoryExistsSafe(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            return Directory.Exists(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }

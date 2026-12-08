@@ -14,7 +14,10 @@ public sealed class EpicLauncher : IEpicLauncher
     public const string DefaultLauncherProcessName = "EpicGamesLauncher";
     public const string DefaultHelperProcessName = "EpicOnlineServicesUserHelper";
 
-    /// <summary>Known helper processes of the launcher that may be terminated together with it.</summary>
+    /// <summary>
+    /// Known helper processes of the launcher that may be terminated together with it. They count only inside a
+    /// launcher's process tree: <c>msedgewebview2</c> (the new launcher's web view) of any other program is never touched.
+    /// </summary>
     public static readonly IReadOnlyList<string> DefaultServiceProcessNames =
     [
         "EpicGamesLauncher",
@@ -23,6 +26,7 @@ public sealed class EpicLauncher : IEpicLauncher
         "EOSOverlayRenderer-Win64-Shipping",
         "UnrealCEFSubProcess",
         "CrashReportClient",
+        "msedgewebview2",
     ];
 
     public static readonly TimeSpan DefaultCloseTimeout = TimeSpan.FromSeconds(20);

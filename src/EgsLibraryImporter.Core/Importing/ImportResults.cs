@@ -130,6 +130,9 @@ public sealed record ImportResult
 {
     public required ImportOutcome Outcome { get; init; }
 
+    /// <summary>The launcher the import wrote for (<see cref="LauncherKind.Eglv2"/>: <c>.item</c> files the launcher imports when it starts).</summary>
+    public LauncherKind Launcher { get; init; } = LauncherKind.Eosh;
+
     public ImportRefusal? Refusal { get; init; }
 
     public string? BackupId { get; init; }
@@ -162,6 +165,9 @@ public sealed record BackupInfo
     public required string Id { get; init; }
 
     public required string Path { get; init; }
+
+    /// <summary>The launcher the import wrote for; <see cref="LauncherKind.Eosh"/> also when the journal cannot be read.</summary>
+    public LauncherKind Launcher { get; init; } = LauncherKind.Eosh;
 
     public DateTimeOffset? CreatedAt { get; init; }
 
@@ -282,11 +288,20 @@ public enum RollbackRefusalKind
 
     /// <summary>An unreadable <c>Revision.json</c> cannot be repaired: the next number would exceed the largest possible value.</summary>
     RevisionRepairImpossible,
+
+    /// <summary>
+    /// New launcher only: it already imported the <c>.item</c> of a game of this import (the game is in its list now).
+    /// The program does not undo that; removing the game in the launcher would delete its files.
+    /// </summary>
+    AlreadyInLauncher,
 }
 
 public sealed record RollbackRefusal(RollbackRefusalKind Kind, string Message)
 {
     public IReadOnlyList<EpicProcessInfo> Processes { get; init; } = [];
+
+    /// <summary>For <see cref="RollbackRefusalKind.AlreadyInLauncher"/>: the games the launcher already took.</summary>
+    public IReadOnlyList<GameRollbackResult> GamesInLauncher { get; init; } = [];
 }
 
 public enum RollbackActionKind
@@ -321,6 +336,12 @@ public sealed record RollbackResult
 
     /// <summary>True for a recovery of an interrupted import, false for a rollback.</summary>
     public bool IsRecovery { get; init; }
+
+    /// <summary>
+    /// The launcher of the import (<see cref="LauncherKind.Eglv2"/>: <see cref="RollbackActionKind.RecycleEntry"/> moves an
+    /// <c>.item</c> the launcher has not imported yet). <see cref="LauncherKind.Eosh"/> when the journal could not be read.
+    /// </summary>
+    public LauncherKind Launcher { get; init; } = LauncherKind.Eosh;
 
     public required RollbackOutcome Outcome { get; init; }
 

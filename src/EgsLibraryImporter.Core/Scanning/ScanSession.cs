@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security;
 using EgsLibraryImporter.Core.Catalog;
+using EgsLibraryImporter.Core.Eglv2;
 using EgsLibraryImporter.Core.Eosh;
 using EgsLibraryImporter.Core.Manifests;
 
@@ -66,8 +67,21 @@ internal sealed class ScanSession
         }
 
         _cancellationToken.ThrowIfCancellationRequested();
-        var registry = EoshRegistryReader.Read(_paths.EoshInstalledItemsDir, _cancellationToken);
-        AddRegistryWarnings(registry);
+        var launcher = _paths.DetectLauncher();
+        EoshRegistrySnapshot registry;
+        Eglv2Snapshot? eglv2 = null;
+        if (launcher == LauncherKind.Eglv2)
+        {
+            // The new launcher: the EOSH registry (removed by its migration, or a stale leftover) is not used.
+            eglv2 = Eglv2SnapshotReader.Read(_paths);
+            AddEglv2Warnings(eglv2);
+            registry = new EoshRegistrySnapshot { DirectoryPath = _paths.EoshInstalledItemsDir, DirectoryExists = false, Entries = [] };
+        }
+        else
+        {
+            registry = EoshRegistryReader.Read(_paths.EoshInstalledItemsDir, _cancellationToken);
+            AddRegistryWarnings(registry);
+        }
 
         var resolvedRoots = new List<string>();
         var gameDirs = new List<string>();
@@ -87,8 +101,34 @@ internal sealed class ScanSession
         {
             _cancellationToken.ThrowIfCancellationRequested();
             Report(ScanPhase.Analyzing, dir);
-            games.Add(Analyze(dir, catalog, registry));
+            games.Add(Analyze(dir, catalog, registry, eglv2));
             _gamesAnalyzed++;
+        }
+
+        if (eglv2 is not null)
+        {
+            return new ScanResult
+            {
+                Roots = resolvedRoots,
+                Games = games,
+                RootIssues = _rootIssues,
+                InaccessiblePaths = _inaccessible,
+                Warnings = _warnings,
+                CatalogPath = catalog.SourcePath,
+                CatalogState = catalog.State,
+                CatalogError = catalog.Error,
+                CatalogItemCount = catalog.Items.Count,
+                RegistryDirectory = eglv2.Installations.FilePath,
+                RegistryAvailable = eglv2.IsReadable,
+                RegistryEntryCount = eglv2.Installations.Installations.Count,
+                RegistryInvalidEntryCount = eglv2.PendingItems.Count(i => !i.IsReadable),
+                Launcher = LauncherKind.Eglv2,
+                Eglv2 = eglv2,
+                SkippedFolders = _skipped,
+                SkippedFolderCount = _skippedCount,
+                DepthLimitSkippedCount = _depthLimitSkippedCount,
+                UnreadableRegistryEntries = eglv2.PendingItems.Where(i => !i.IsReadable).Select(i => Path.GetFileName(i.FilePath)).ToList(),
+            };
         }
 
         return new ScanResult
@@ -102,6 +142,7 @@ internal sealed class ScanSession
             CatalogState = catalog.State,
             CatalogError = catalog.Error,
             CatalogItemCount = catalog.Items.Count,
+            Launcher = launcher,
             RegistryDirectory = registry.DirectoryPath,
             RegistryAvailable = registry.DirectoryExists && registry.DirectoryError is null,
             RegistryRevision = registry.Revision,
@@ -155,6 +196,24 @@ internal sealed class ScanSession
         {
             _warnings.Add(
                 $"Registry entry {Path.GetFileName(entry.FilePath)} was skipped ({entry.ErrorKind}): {entry.Error}");
+        }
+    }
+
+    private void AddEglv2Warnings(Eglv2Snapshot eglv2)
+    {
+        if (eglv2.Installations.Error is { } listError)
+        {
+            _warnings.Add($"The new launcher's installations list ({eglv2.Installations.FilePath}) cannot be used: {listError} Importing is blocked.");
+        }
+
+        if (eglv2.ManifestsDirectoryError is { } folderError)
+        {
+            _warnings.Add(folderError + " Importing is blocked.");
+        }
+
+        foreach (var item in eglv2.PendingItems.Where(i => !i.IsReadable))
+        {
+            _warnings.Add($"The waiting launcher file {Path.GetFileName(item.FilePath)} cannot be read: {item.Error}");
         }
     }
 
@@ -330,7 +389,7 @@ internal sealed class ScanSession
             .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private ScannedGame Analyze(string dir, GameCatalog catalog, EoshRegistrySnapshot registry)
+    private ScannedGame Analyze(string dir, GameCatalog catalog, EoshRegistrySnapshot registry, Eglv2Snapshot? eglv2)
     {
         var warnings = new List<string>();
         var egstore = Path.Combine(dir, EgstoreFolderName);
@@ -516,14 +575,23 @@ internal sealed class ScanSession
 
         var title = catalogItem?.Title is { } catalogTitle && !string.IsNullOrWhiteSpace(catalogTitle) ? catalogTitle : null;
 
-        var addOns = FindAddOns(dir, loaded.Where(l => !ReferenceEquals(l, selected)), usableIdentity, catalog, registry);
+        var known = eglv2 is null
+            ? registry.ValidEntries.Select(e => new KnownEntry(e.Record!.InstallationId, e.Record.SandboxId, e.Record.ItemId, e.Record.Dir)).ToList()
+            : eglv2.Installations.Installations.Select(i => new KnownEntry(i.InstallationId, i.Namespace, i.ItemId, i.Dir)).ToList();
+        var addOns = FindAddOns(dir, loaded.Where(l => !ReferenceEquals(l, selected)), usableIdentity, catalog, known);
 
         // Registry.
         RegistryMatch? registered = null;
         var conflicts = new List<RegistryMatch>();
         string? targetNameProblem = null;
+        string? pendingItemPath = null;
         var targetEgiName = selected.Guid + ".egi";
-        foreach (var entry in registry.Entries)
+        if (eglv2 is not null)
+        {
+            ClassifyEglv2(dir, selected.Guid, usableIdentity, addOns, eglv2, warnings, ref registered, conflicts, ref targetNameProblem, ref pendingItemPath);
+        }
+
+        foreach (var entry in eglv2 is null ? registry.Entries : [])
         {
             if (entry.Record is null)
             {
@@ -570,7 +638,8 @@ internal sealed class ScanSession
             }
         }
 
-        var blocking = conflicts.FirstOrDefault(c => !c.IsReplaceable);
+        // The new launcher's entries are never replaced: every conflict blocks.
+        var blocking = eglv2 is null ? conflicts.FirstOrDefault(c => !c.IsReplaceable) : conflicts.FirstOrDefault();
         var filesBlockImport = files.MissingCount > 0
                                || (_options.SizeMismatchBlocksImport && files.SizeMismatchCount > 0);
 
@@ -587,16 +656,30 @@ internal sealed class ScanSession
             statusReason = $"The identified catalog ids have an unsupported format ({identity.CatalogNamespace} / {identity.CatalogItemId} / {identity.AppName}); "
                            + "only 1-64 characters of A-Z, a-z, 0-9, '_', '.' and '-' are accepted.";
         }
+        else if (eglv2 is { IsReadable: false })
+        {
+            status = GameStatus.LauncherListUnavailable;
+            statusReason = "The new launcher's installations list or its Manifests folder cannot be read, so it is unknown whether this game is registered: "
+                           + eglv2.Error;
+        }
         else if (registered is not null)
         {
             status = GameStatus.AlreadyRegistered;
-            statusReason = $"The EOSH registry already has this game at this folder (entry {registered.InstallationId}, state {registered.State}).";
+            statusReason = eglv2 is null
+                ? $"The EOSH registry already has this game at this folder (entry {registered.InstallationId}, state {registered.State})."
+                : $"The new launcher already lists this game at this folder (installation {registered.InstallationId}, state {registered.State}).";
             if (!files.IsComplete)
             {
                 warnings.Add(string.Create(
                     CultureInfo.InvariantCulture,
                     $"Information: files differ from the manifest ({files.MissingCount} missing, {files.SizeMismatchCount} with a different size); the game is registered, nothing to import."));
             }
+        }
+        else if (pendingItemPath is not null)
+        {
+            status = GameStatus.PendingLauncherImport;
+            statusReason = $"The launcher file {Path.GetFileName(pendingItemPath)} for this game already waits in the Manifests folder; "
+                           + "the new launcher imports it when it starts. Nothing is written again.";
         }
         else if (filesBlockImport)
         {
@@ -622,6 +705,15 @@ internal sealed class ScanSession
             status = GameStatus.ConflictBlocked;
             statusReason = targetNameProblem;
         }
+        else if (blocking is not null && eglv2 is not null)
+        {
+            status = GameStatus.ConflictBlocked;
+            statusReason = blocking.DirIsUntrusted
+                ? $"The new launcher lists this game at a folder that is not a local drive path ({blocking.Dir}); it is not replaced."
+                : $"The new launcher lists this game at another folder: {blocking.Dir} ("
+                  + (blocking.DirExists ? "folder exists" : "folder missing; the launcher drops such an entry when it starts")
+                  + "). The new launcher's entries are never replaced.";
+        }
         else if (blocking is not null)
         {
             status = GameStatus.ConflictBlocked;
@@ -642,6 +734,13 @@ internal sealed class ScanSession
                            + (first.DirExists ? "folder exists" : "folder missing")
                            + (conflicts.Count > 1 ? string.Create(CultureInfo.InvariantCulture, $", and {conflicts.Count - 1} more entr(ies)") : string.Empty)
                            + "); " + (conflicts.Count > 1 ? "those entries" : "that entry") + " can be replaced.";
+        }
+        else if (catalog.IsAvailable && catalogItem is null && eglv2 is not null)
+        {
+            // The old launcher's catalog may be stale with the new launcher, which checks ownership itself on import.
+            status = GameStatus.Ready;
+            statusReason = "Ready to import.";
+            warnings.Add($"App '{usableIdentity.AppName}' is not in the local catalog cache (it may be outdated with the new launcher); the launcher checks ownership itself when it imports the game.");
         }
         else if (catalog.IsAvailable && catalogItem is null)
         {
@@ -686,7 +785,10 @@ internal sealed class ScanSession
                     : [],
             };
 
-            if (EgiSerializer.TrySerialize(draft.ToEgiRecord(default)) is null || !MancpnSerializer.CanSerialize(draft.ToMancpnData()))
+            var writable = eglv2 is null
+                ? EgiSerializer.TrySerialize(draft.ToEgiRecord(default)) is not null
+                : ItemSerializer.TrySerialize(ItemData.FromDraft(draft, title)) is not null;
+            if (!writable || !MancpnSerializer.CanSerialize(draft.ToMancpnData()))
             {
                 status = GameStatus.UnsupportedManifest;
                 statusReason = "Text of the manifest or the folder path cannot be written into a registry entry (invalid UTF-16).";
@@ -709,6 +811,7 @@ internal sealed class ScanSession
             Files = files,
             RegisteredEntry = registered,
             ConflictingEntries = conflicts,
+            PendingItemPath = status == GameStatus.PendingLauncherImport ? pendingItemPath : null,
             Draft = draft,
             Warnings = warnings,
         };
@@ -724,7 +827,7 @@ internal sealed class ScanSession
         IEnumerable<LoadedManifest> others,
         GameIdentity? game,
         GameCatalog catalog,
-        EoshRegistrySnapshot registry)
+        IReadOnlyList<KnownEntry> known)
     {
         var addOns = new List<ScannedAddOn>();
         if (game is null || !catalog.IsAvailable)
@@ -769,10 +872,9 @@ internal sealed class ScanSession
                 .OrderByDescending(m => m.File.LastWriteTimeUtc)
                 .ThenBy(m => m.Guid, StringComparer.OrdinalIgnoreCase)
                 .First();
-            var registered = registry.Entries
-                .Select(e => e.Record)
-                .Where(r => r is not null && IsAddOnEntry(r, item.Namespace, item.Id, dir))
-                .Select(r => r!.InstallationId)
+            var registered = known
+                .Where(k => Same(k.Namespace, item.Namespace) && Same(k.ItemId, item.Id) && PathComparison.AreEqual(k.Dir, dir))
+                .Select(k => k.InstallationId)
                 .ToList();
             addOns.Add(new ScannedAddOn
             {
@@ -797,6 +899,106 @@ internal sealed class ScanSession
         Same(record.SandboxId, catalogNamespace)
         && Same(record.ItemId, itemId)
         && PathComparison.AreEqual(record.Dir, dir);
+
+    /// <summary>A readable entry of the launcher's list (EOSH <c>.egi</c> or a live line of <c>installations.jsonl</c>).</summary>
+    private sealed record KnownEntry(string InstallationId, string Namespace, string ItemId, string Dir);
+
+    /// <summary>
+    /// Classifies a game against the new launcher's state: a live installation of the same game at this folder is the
+    /// registered entry, at another folder a conflict (never replaced); a live installation of another app with this
+    /// installation id blocks; an <c>.item</c> waiting in the <c>Manifests</c> folder with this installation id, or for this
+    /// game and folder, makes the game wait for the launcher; one for this game at another folder blocks.
+    /// </summary>
+    private static void ClassifyEglv2(
+        string dir,
+        string installationId,
+        GameIdentity? identity,
+        IReadOnlyList<ScannedAddOn> addOns,
+        Eglv2Snapshot eglv2,
+        List<string> warnings,
+        ref RegistryMatch? registered,
+        List<RegistryMatch> conflicts,
+        ref string? targetNameProblem,
+        ref string? pendingItemPath)
+    {
+        var listPath = eglv2.Installations.FilePath;
+        foreach (var installation in eglv2.Installations.Installations)
+        {
+            var sameDir = PathComparison.AreEqual(installation.Dir, dir);
+            var sameGame = identity is not null
+                           && Same(installation.Namespace, identity.CatalogNamespace)
+                           && Same(installation.ItemId, identity.CatalogItemId)
+                           && Same(installation.ArtifactId, identity.AppName);
+            if (sameGame)
+            {
+                var match = ToEglv2Match(listPath, installation, warnings);
+                if (sameDir && registered is null)
+                {
+                    registered = match;
+                }
+                else
+                {
+                    conflicts.Add(match);
+                }
+
+                continue;
+            }
+
+            if (sameDir && !addOns.Any(a => Same(installation.Namespace, a.CatalogNamespace) && Same(installation.ItemId, a.CatalogItemId)))
+            {
+                warnings.Add($"The new launcher's installation {installation.InstallationId} points at this folder but belongs to app '{installation.ArtifactId}'.");
+            }
+
+            if (identity is not null && Same(installation.InstallationId, installationId))
+            {
+                targetNameProblem = $"The new launcher already uses installation id {installationId} for app '{installation.ArtifactId}'; nothing is imported under it.";
+            }
+        }
+
+        foreach (var item in eglv2.PendingItems)
+        {
+            var sameId = Same(item.FileId, installationId);
+            if (item.Item is not { } data)
+            {
+                if (sameId)
+                {
+                    pendingItemPath ??= item.FilePath;
+                }
+
+                continue;
+            }
+
+            var sameGame = identity is not null
+                           && Same(data.CatalogNamespace, identity.CatalogNamespace)
+                           && Same(data.CatalogItemId, identity.CatalogItemId)
+                           && Same(data.AppName, identity.AppName);
+            var sameDir = PathComparison.AreEqual(data.InstallLocation, dir);
+            if (sameGame && sameDir)
+            {
+                pendingItemPath ??= item.FilePath;
+            }
+            else if (sameGame)
+            {
+                targetNameProblem ??= $"The launcher file {Path.GetFileName(item.FilePath)} for this game at another folder ({data.InstallLocation}) already waits in the Manifests folder; it is never replaced.";
+            }
+            else if (sameId && identity is not null)
+            {
+                targetNameProblem ??= $"The launcher file {Path.GetFileName(item.FilePath)} with this game's installation id belongs to app '{data.AppName}'; it is never overwritten.";
+            }
+        }
+    }
+
+    private static RegistryMatch ToEglv2Match(string listPath, Eglv2Installation installation, List<string> warnings)
+    {
+        var state = installation.Complete ? EgiStates.Installed : EgiStates.Incomplete;
+        if (!NativePath.IsLocalDrivePath(installation.Dir))
+        {
+            warnings.Add($"The new launcher's installation {installation.InstallationId} has a folder that is not a local drive path; the folder was not accessed.");
+            return new RegistryMatch(listPath, installation.InstallationId, installation.Dir, state, DirExists: true, DirIsUntrusted: true);
+        }
+
+        return new RegistryMatch(listPath, installation.InstallationId, installation.Dir, state, DirectoryExistsSafe(installation.Dir));
+    }
 
     private static bool HasAnyValue(MancpnData data) =>
         !string.IsNullOrWhiteSpace(data.CatalogNamespace) || !string.IsNullOrWhiteSpace(data.CatalogItemId) || !string.IsNullOrWhiteSpace(data.AppName);

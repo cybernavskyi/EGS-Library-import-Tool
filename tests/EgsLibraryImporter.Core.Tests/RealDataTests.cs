@@ -118,6 +118,52 @@ public sealed class RealDataTests
         Assert.SkipWhen(checkedCount == 0, "Real data changed: " + string.Join("; ", changed));
     }
 
+    /// <summary>
+    /// The <c>.item</c> for the new launcher carries the manifest's build size as <c>InstallSize</c> (what the launcher
+    /// itself wrote for these games). The game folders are only read; the Epic data root is an empty temp folder, so
+    /// the real launcher state is not involved.
+    /// </summary>
+    [Fact]
+    public async Task Manifests_ItemInstallSizeIsTheBuildSize()
+    {
+        var expected = Load();
+        Assert.SkipWhen(expected.Manifests.Count == 0, "No manifest expectations in the local file.");
+        using var temp = new TestSupport.TempDirectory();
+        var paths = EpicPaths.FromEpicDataRoot(temp.Path);
+        var changed = new List<string>();
+        var checkedCount = 0;
+        foreach (var m in expected.Manifests)
+        {
+            var gameDir = Path.GetDirectoryName(Path.GetDirectoryName(m.Path)!)!;
+            if (!File.Exists(m.Path))
+            {
+                changed.Add($"missing: {m.Path}");
+                continue;
+            }
+
+            var scan = await new LibraryScanner(paths, new ScanOptions { MaxDepth = 0 })
+                .ScanAsync([gameDir], null, TestContext.Current.CancellationToken);
+            var game = scan.Games.SingleOrDefault();
+            if (game?.Draft is not { } draft
+                || !string.Equals(game.SelectedManifest?.FilePath, m.Path, StringComparison.OrdinalIgnoreCase)
+                || game.SelectedManifest?.BuildVersion != m.Version)
+            {
+                changed.Add($"{gameDir}: not ready with this manifest now ({game?.Status})");
+                continue;
+            }
+
+            var item = Eglv2.ItemData.FromDraft(draft, game.Title);
+            Assert.Equal(m.BuildSize, item.InstallSize);
+            Assert.Contains(
+                $"\"InstallSize\": {m.BuildSize.ToString(System.Globalization.CultureInfo.InvariantCulture)},",
+                System.Text.Encoding.ASCII.GetString(Eglv2.ItemSerializer.Serialize(item)),
+                StringComparison.Ordinal);
+            checkedCount++;
+        }
+
+        Assert.SkipWhen(checkedCount == 0, "Real data changed: " + string.Join("; ", changed));
+    }
+
     [Fact]
     public async Task Selections_MatchTheLocalExpectations()
     {

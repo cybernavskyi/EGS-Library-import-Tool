@@ -1,4 +1,5 @@
 using EgsLibraryImporter.Core.Catalog;
+using EgsLibraryImporter.Core.Eglv2;
 using EgsLibraryImporter.Core.Eosh;
 using EgsLibraryImporter.Core.Manifests;
 
@@ -34,8 +35,9 @@ public sealed record ScanProgress(
 
 /// <summary>
 /// Classification of a found game folder. Declared order is not the priority order; the priority is
-/// UnsupportedManifest, Unidentified, AlreadyRegistered, IncompleteFiles, MancpnConflict, ConflictBlocked,
-/// ConflictReplaceable, NotInLibrary, Ready.
+/// UnsupportedManifest, Unidentified, LauncherListUnavailable, AlreadyRegistered, PendingLauncherImport,
+/// IncompleteFiles, MancpnConflict, ConflictBlocked, ConflictReplaceable, NotInLibrary, Ready.
+/// The two launcher-specific statuses only occur with the new launcher (<see cref="LauncherKind.Eglv2"/>).
 /// </summary>
 public enum GameStatus
 {
@@ -53,6 +55,18 @@ public enum GameStatus
     /// folder. It is never overwritten, so the game cannot be imported until it is resolved by hand.
     /// </summary>
     MancpnConflict,
+
+    /// <summary>
+    /// New launcher only: an <c>.item</c> for this game (or with this installation id) already waits in the launcher's
+    /// <c>Manifests</c> folder; the launcher imports it when it starts. Nothing is written again.
+    /// </summary>
+    PendingLauncherImport,
+
+    /// <summary>
+    /// New launcher only: its list of installations (or the <c>Manifests</c> folder) cannot be read, so it is unknown
+    /// whether the game is registered already. Nothing is imported.
+    /// </summary>
+    LauncherListUnavailable,
 }
 
 public enum IdentitySource
@@ -160,7 +174,10 @@ public sealed record FileCheckResult(
     public bool IsComplete => ProblemCount == 0;
 }
 
-/// <summary>An EOSH registry entry of the same game (same sandboxId + itemId + artifactId).</summary>
+/// <summary>
+/// A registry entry of the same game (same sandboxId + itemId + artifactId). With the new launcher it is a line of its
+/// installations list: <see cref="EgiFilePath"/> is then the path of <c>installations.jsonl</c> (never replaceable).
+/// </summary>
 /// <param name="DirIsUntrusted">
 /// The entry's folder is not a local drive path (UNC, device path, relative): the file system was not accessed
 /// for it and <paramref name="DirExists"/> is assumed true.
@@ -315,6 +332,9 @@ public sealed record ScannedGame
     /// <summary>Registry entries of this game pointing at other folders.</summary>
     public IReadOnlyList<RegistryMatch> ConflictingEntries { get; init; } = [];
 
+    /// <summary>New launcher: the <c>.item</c> waiting in the <c>Manifests</c> folder for this game (<see cref="GameStatus.PendingLauncherImport"/>).</summary>
+    public string? PendingItemPath { get; init; }
+
     /// <summary>Set only for <see cref="GameStatus.Ready"/> and <see cref="GameStatus.ConflictReplaceable"/>.</summary>
     public RegistrationDraft? Draft { get; init; }
 
@@ -376,6 +396,19 @@ public sealed record ScanResult
 
     public int RegistryInvalidEntryCount { get; init; }
 
-    /// <summary>The registry snapshot the scan was classified against; an import plan is built from it.</summary>
+    /// <summary>The registry snapshot the scan was classified against; an import plan is built from it (EOSH only).</summary>
     public EoshRegistrySnapshot? Registry { get; init; }
+
+    /// <summary>
+    /// The launcher the scan worked with. <see cref="LauncherKind.None"/>: neither launcher's data was found (the scan
+    /// then behaves as for a missing EOSH registry and nothing can be imported).
+    /// </summary>
+    public LauncherKind Launcher { get; init; } = LauncherKind.Eosh;
+
+    /// <summary>
+    /// New launcher only: the state the scan was classified against (installations list and waiting <c>.item</c> files);
+    /// an import plan is built from it. With the new launcher <see cref="RegistryDirectory"/> is the list's path and
+    /// <see cref="RegistryAvailable"/> tells whether the list and the <c>Manifests</c> folder could be read.
+    /// </summary>
+    public Eglv2Snapshot? Eglv2 { get; init; }
 }
