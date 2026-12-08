@@ -411,6 +411,34 @@ public sealed class ScanViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Clears previous search results and returns to <see cref="ScanState.NotStarted"/> when no folders remain.
+    /// The caller holds the busy state, so no search is running.
+    /// </summary>
+    internal void ResetResults()
+    {
+        if (_state == ScanState.Running)
+        {
+            return;
+        }
+
+        ClearResults();
+        Summary = null;
+        ErrorDetails = null;
+        ProgressText = null;
+        ProgressPath = null;
+        FoldersChangedSinceScan = false;
+        _foldersChangedDuringScan = false;
+        HasScannedOnce = false;
+        var previousState = _state;
+        State = ScanState.NotStarted;
+        if (previousState == ScanState.NotStarted)
+        {
+            RaiseStatusChanged();
+            RaiseCommands();
+        }
+    }
+
     /// <summary>The search itself; the caller holds the busy state. Never throws.</summary>
     internal async Task RunScanCoreAsync()
     {
