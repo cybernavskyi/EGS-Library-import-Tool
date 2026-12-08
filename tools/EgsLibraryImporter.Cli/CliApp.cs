@@ -729,6 +729,13 @@ internal static class Reports
             }
         }
 
+        if (result.Refusal is null && result.GamesInLauncher.Count > 0)
+        {
+            output.WriteLine(
+                "Already in the launcher, not undone (removing a game in the launcher would also delete its files): "
+                + string.Join(", ", result.GamesInLauncher.Select(g => g.Title ?? g.Directory)));
+        }
+
         foreach (var name in result.UnreadableRegistryEntries)
         {
             output.WriteLine("Unreadable registry entry (not of this import, left untouched): " + name);

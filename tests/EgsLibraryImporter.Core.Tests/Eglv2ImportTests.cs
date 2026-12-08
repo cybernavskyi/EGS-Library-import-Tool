@@ -276,7 +276,7 @@ public sealed class Eglv2ImportTests
     }
 
     [Fact]
-    public async Task Rollback_OneOfTwoGamesTaken_RefusesTheWholeRollback()
+    public async Task Rollback_OneOfTwoGamesTaken_UndoesTheOther_AndNamesTheTakenOne()
     {
         using var fx = new ImportFixture();
         UseEglv2WithForeignGame(fx);
@@ -285,13 +285,37 @@ public sealed class Eglv2ImportTests
         var import = fx.CreateService().Import(await PlanAsync(fx, first, second));
         Assert.Equal(ImportOutcome.Completed, import.Outcome);
         LauncherTakes(fx, ScanFixture.Guid2, second, "ns-two", "item-two", "app-two");
+        var listBytes = File.ReadAllBytes(fx.Scan.InstallationsPath());
+
+        var dry = fx.CreateService().Rollback(import.BackupId!, dryRun: true);
+        Assert.Equal(RollbackOutcome.DryRun, dry.Outcome);
+        Assert.Equal(second, Assert.Single(dry.GamesInLauncher).Directory);
+        Assert.Empty(fx.RecycleBin.Recycled);
 
         var result = fx.CreateService().Rollback(import.BackupId!);
 
-        Assert.Equal(RollbackRefusalKind.AlreadyInLauncher, result.Refusal!.Kind);
-        Assert.Equal(second, Assert.Single(result.Refusal.GamesInLauncher).Directory);
-        Assert.True(File.Exists(ItemPath(fx, ScanFixture.Guid1)));
-        Assert.Empty(fx.RecycleBin.Recycled);
+        Assert.Equal(RollbackOutcome.Completed, result.Outcome);
+        Assert.Null(result.Refusal);
+        var taken = Assert.Single(result.GamesInLauncher);
+        Assert.Equal(second, taken.Directory);
+        Assert.Contains(result.Games.Single(g => g.Directory == second).Actions, a => a.Kind == RollbackActionKind.SkipGame && a.Status == RollbackActionStatus.Skipped);
+
+        // The first game is undone (its .item and .mancpn go to the Recycle Bin), the taken one keeps its .mancpn.
+        Assert.False(File.Exists(ItemPath(fx, ScanFixture.Guid1)));
+        Assert.False(File.Exists(MancpnPath(first, ScanFixture.Guid1)));
+        Assert.True(File.Exists(MancpnPath(second, ScanFixture.Guid2)));
+        Assert.Equal(
+            new[] { ItemPath(fx, ScanFixture.Guid1), MancpnPath(first, ScanFixture.Guid1) }.Order(StringComparer.Ordinal),
+            fx.RecycleBin.RecycledPaths.Order(StringComparer.Ordinal));
+        Assert.Equal(listBytes, File.ReadAllBytes(fx.Scan.InstallationsPath()));
+        var journal = fx.ReadJournal(import.BackupId!);
+        Assert.NotNull(journal.Games.Single(g => g.InstallationId == ScanFixture.Guid1).UndoneAt);
+        Assert.Null(journal.Games.Single(g => g.InstallationId == ScanFixture.Guid2).UndoneAt);
+
+        // A second rollback has nothing left but the taken game: the old refusal.
+        var again = fx.CreateService().Rollback(import.BackupId!);
+        Assert.Equal(RollbackRefusalKind.AlreadyInLauncher, again.Refusal!.Kind);
+        Assert.Equal(second, Assert.Single(again.Refusal.GamesInLauncher).Directory);
     }
 
     [Fact]

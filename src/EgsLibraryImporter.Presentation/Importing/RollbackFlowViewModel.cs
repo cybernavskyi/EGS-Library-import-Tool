@@ -383,7 +383,11 @@ public sealed class RollbackFlowViewModel : ObservableObject
             _hasWork = result.RevisionRepaired || result.Games.Any(g => g.Actions.Any(a => a.Status == RollbackActionStatus.Planned));
             if (_hasWork)
             {
-                SetStatus(UiText.RollbackConfirmTitle(_timeText ?? UiText.UnknownTime), UiText.RollbackConfirmTextFor(result.Launcher), ResultDetails(result), NotificationSeverity.Info);
+                SetStatus(
+                    UiText.RollbackConfirmTitle(_timeText ?? UiText.UnknownTime),
+                    UiText.Sentences(UiText.RollbackConfirmTextFor(result.Launcher), InLauncherNote(result)),
+                    ResultDetails(result),
+                    NotificationSeverity.Info);
             }
             else
             {
@@ -565,7 +569,7 @@ public sealed class RollbackFlowViewModel : ObservableObject
         GameResults = result.Games.Select(g => ToItem(g, isPlan: false, _launcher)).ToList();
         RefusalKind = result.Refusal?.Kind;
         RefusalText = result.Refusal is { } refusal ? UiText.RollbackRefusalText(refusal.Kind) : null;
-        var text = UiText.RollbackOutcomeText(result.Outcome);
+        var text = UiText.Sentences(UiText.RollbackOutcomeText(result.Outcome), InLauncherNote(result));
         SetStatus(
             UiText.RollbackOutcomeTitle(result.Outcome),
             RefusalText is { } reason ? UiText.Sentences(text, reason) : text,
@@ -582,6 +586,10 @@ public sealed class RollbackFlowViewModel : ObservableObject
         SetStatus(UiText.RollbackUnexpectedTitle, UiText.RollbackUnexpectedText, exception.ToString(), NotificationSeverity.Error);
         State = RollbackFlowState.Finished;
     }
+
+    /// <summary>The games the launcher already added (kept by a rollback that undoes the others); empty when none.</summary>
+    private static string InLauncherNote(RollbackResult result) =>
+        result.Refusal is null && result.GamesInLauncher.Count > 0 ? UiText.RollbackSomeInLauncherNote(result.GamesInLauncher) : string.Empty;
 
     private static RollbackGameItem ToItem(GameRollbackResult game, bool isPlan, LauncherKind launcher)
     {

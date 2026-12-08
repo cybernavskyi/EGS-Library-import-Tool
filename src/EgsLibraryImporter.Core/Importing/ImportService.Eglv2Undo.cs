@@ -5,10 +5,11 @@ using EgsLibraryImporter.Core.Eosh;
 namespace EgsLibraryImporter.Core.Importing;
 
 /// <summary>
-/// Rollback and recovery of an import for the new launcher. While the launcher has not imported an <c>.item</c>, the
-/// <c>.item</c> (and the <c>.mancpn</c> the import created) goes to the Recycle Bin. Once the launcher took it (the file
-/// is gone from the <c>Manifests</c> folder and the game is in <c>installations.jsonl</c>), a rollback is refused: the
-/// program never writes the launcher's list, and removing the game in the launcher would delete its files.
+/// Rollback and recovery of an import for the new launcher, game by game. While the launcher has not imported an
+/// <c>.item</c>, the <c>.item</c> (and the <c>.mancpn</c> the import created) goes to the Recycle Bin. A game whose
+/// <c>.item</c> the launcher took (the file is gone from the <c>Manifests</c> folder and the game is in
+/// <c>installations.jsonl</c>) is kept and reported: the program never writes the launcher's list, and removing the game
+/// in the launcher would delete its files. When the launcher took every game, the rollback is refused.
 /// </summary>
 public sealed partial class ImportService
 {
@@ -94,15 +95,15 @@ public sealed partial class ImportService
             }
             else if (item == ItemState.InLauncher)
             {
-                if (mode == UndoMode.Recovery)
+                // The launcher has the game: it is kept, the other games are still undone.
+                skip = "The launcher already imported this game; it is kept (the program does not remove games from the launcher).";
+                if (mode == UndoMode.Rollback)
                 {
-                    // Recovery never blocks on it: the launcher has the game, the import of it is kept.
-                    skip = "The launcher already imported this game; it is kept (the program does not remove games from the launcher).";
-                }
-                else
-                {
-                    taken.Add(new GameRollbackResult(game.Directory, game.Title, game.InstallationId, []));
-                    continue;
+                    taken.Add(new GameRollbackResult(
+                        game.Directory,
+                        game.Title,
+                        game.InstallationId,
+                        [new RollbackAction(RollbackActionKind.SkipGame, game.Directory, RollbackActionStatus.Skipped, skip)]));
                 }
             }
             else if (mode == UndoMode.Recovery && game.Status == JournalGameStatus.Imported && item is ItemState.Ours or ItemState.Gone)
@@ -145,7 +146,7 @@ public sealed partial class ImportService
             plans.Add(new GameUndoPlan(game, actions, true));
         }
 
-        if (taken.Count > 0)
+        if (taken.Count > 0 && !plans.Any(p => p.Undoes))
         {
             var message = $"The launcher already imported {string.Join(", ", taken.Select(t => t.Title ?? t.Directory))}; the program does not undo that. Removing the game in the launcher would delete its files.";
             return Refuse(RollbackRefusalKind.AlreadyInLauncher, message) with
@@ -189,6 +190,7 @@ public sealed partial class ImportService
                 Launcher = LauncherKind.Eglv2,
                 Outcome = RollbackOutcome.DryRun,
                 Games = plans.Select(p => new GameRollbackResult(p.Game.Directory, p.Game.Title, p.Game.InstallationId, p.Actions)).ToList(),
+                GamesInLauncher = taken,
                 UnreadableRegistryEntries = unreadable,
                 Warnings = warnings,
             };
@@ -316,6 +318,7 @@ public sealed partial class ImportService
             Launcher = LauncherKind.Eglv2,
             Outcome = outcome,
             Games = results,
+            GamesInLauncher = taken,
             UnreadableRegistryEntries = unreadable,
             Warnings = warnings,
             Error = journalWarnings.Count > 0 ? journalWarnings[0] : null,

@@ -132,6 +132,16 @@ public static partial class UiText
             "Відновлення перемістить до Кошика файли для лаунчера, створені для незавершених ігор, разом із тимчасовими файлами та службовим файлом у .egstore, а повністю додані ігри залишить. Файли самих ігор не змінюються. Потім імпорт розблокується.")
         : RecoveryConfirmText;
 
+    /// <summary>A rollback that undoes some games: the games the launcher already added are named and kept.</summary>
+    public static string RollbackSomeInLauncherNote(IReadOnlyList<GameRollbackResult> games)
+    {
+        var names = string.Join(", ", games.Select(g => GameName(g.Title, g.Directory)));
+        return T(
+            $"Already added by the launcher, so not undone: {names}. Removing a game in the launcher would also delete its files.",
+            $"Уже добавлены лаунчером, их программа не отменяет: {names}. Если удалить игру в лаунчере, он сотрёт и её файлы.",
+            $"Уже додані лаунчером, їх програма не скасовує: {names}. Якщо видалити гру в лаунчері, він зітре і її файли.");
+    }
+
     public static string RollbackActionText(RollbackActionKind kind, LauncherKind launcher) =>
         launcher == LauncherKind.Eglv2 && kind == RollbackActionKind.RecycleEntry
             ? T(

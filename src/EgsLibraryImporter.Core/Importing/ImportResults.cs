@@ -366,6 +366,12 @@ public sealed record RollbackResult
     /// <summary>File names of registry entries that cannot be read and do not belong to this journal; never touched.</summary>
     public IReadOnlyList<string> UnreadableRegistryEntries { get; init; } = [];
 
+    /// <summary>
+    /// New launcher only: games of the backup that the launcher already imported. A rollback does not undo them (it
+    /// undoes the others); they are also listed in <see cref="Games"/> as skipped.
+    /// </summary>
+    public IReadOnlyList<GameRollbackResult> GamesInLauncher { get; init; } = [];
+
     public IReadOnlyList<string> Warnings { get; init; } = [];
 
     public string? Error { get; init; }

@@ -147,6 +147,28 @@ public sealed class CliEndToEndTests
     }
 
     [Fact]
+    public async Task NewLauncher_RollbackWhenTheLauncherTookOneOfTwoGames_UndoesTheOther_AndNamesTheTakenOne()
+    {
+        using var fx = new ImportFixture();
+        fx.Scan.MoveEoshRegistryAway();
+        fx.Scan.UseEglv2();
+        var first = fx.CreateFirstGame();
+        var second = fx.CreateSecondGame();
+        var environment = new CliEnvironment(fx.Services);
+        string[] common = ["--epic-data", fx.Scan.EpicRoot, "--backup-dir", fx.BackupRoot];
+        Assert.Equal(0, (await RunAsync(environment, [], ["import", first, second, "--yes", .. common])).Code);
+        Eglv2ImportTests.LauncherTakes(fx, ScanFixture.Guid2, second, "ns-two", "item-two", "app-two");
+
+        var rollback = await RunAsync(environment, [], ["rollback", "20261002-120000", "--yes", .. common]);
+
+        Assert.Equal(0, rollback.Code);
+        Assert.Contains("Rollback result: Completed", rollback.Output, StringComparison.Ordinal);
+        Assert.Contains("Already in the launcher, not undone (removing a game in the launcher would also delete its files): Second Game", rollback.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(fx.Scan.ManifestsDir(), ScanFixture.Guid1 + ".item")));
+        Assert.True(File.Exists(Path.Combine(second, ".egstore", ScanFixture.Guid2 + ".mancpn")));
+    }
+
+    [Fact]
     public async Task NoLauncherFound_ImportIsRefused_AndSaysSo()
     {
         using var fx = new ImportFixture();

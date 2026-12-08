@@ -176,6 +176,35 @@ public sealed class Eglv2PresentationTests
     }
 
     [Fact]
+    public async Task Eglv2_UndoWhenTheLauncherTookOneOfTwoGames_UndoesTheOther_AndNamesTheTakenOne()
+    {
+        using var fx = new PresentationFixture();
+        UseEglv2(fx);
+        var first = fx.Import.CreateFirstGame();
+        var second = fx.Import.CreateSecondGame();
+        var main = await fx.CreateReadyMainAsync();
+        Assert.Equal(2, main.SelectedCount);
+        await main.ImportFlow.StartCommand.ExecuteAsync();
+        await main.ImportFlow.ConfirmCommand.ExecuteAsync();
+        Eglv2ImportTests.LauncherTakes(fx.Import, ScanFixture.Guid2, second, "ns-two", "item-two", "app-two");
+        var flow = main.RollbackFlow;
+
+        await main.UndoLatestImportCommand.ExecuteAsync();
+
+        Assert.Equal(RollbackFlowState.Confirming, flow.State);
+        Assert.Contains(UiText.RollbackConfirmTextFor(LauncherKind.Eglv2), flow.StatusText, StringComparison.Ordinal);
+        Assert.Contains("Already added by the launcher, so not undone: Second Game.", flow.StatusText, StringComparison.Ordinal);
+
+        await flow.ConfirmCommand.ExecuteAsync();
+
+        Assert.Equal(RollbackOutcome.Completed, flow.Result!.Outcome);
+        Assert.Contains("Already added by the launcher, so not undone: Second Game.", flow.StatusText, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(fx.Import.Scan.ManifestsDir(), ScanFixture.Guid1 + ".item")));
+        Assert.False(File.Exists(Path.Combine(first, ".egstore", ScanFixture.Guid1 + ".mancpn")));
+        Assert.True(File.Exists(Path.Combine(second, ".egstore", ScanFixture.Guid2 + ".mancpn")));
+    }
+
+    [Fact]
     public async Task Eglv2_UnreadableList_BlocksImport_WithItsOwnNotice()
     {
         using var fx = new PresentationFixture();
@@ -286,6 +315,7 @@ public sealed class Eglv2PresentationTests
         UiText.RollbackActionText(RollbackActionKind.RecycleEntry, LauncherKind.Eglv2),
         UiText.RollbackRefusalText(RollbackRefusalKind.AlreadyInLauncher),
         UiText.RecoveryRefusalText(RollbackRefusalKind.AlreadyInLauncher),
+        UiText.RollbackSomeInLauncherNote([new GameRollbackResult(@"D:\Library\Game", "Game", "ID", [])]),
     ];
 
     [Theory]
