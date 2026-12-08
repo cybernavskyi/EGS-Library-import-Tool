@@ -10,177 +10,216 @@
     SizeChanged="OnSizeChanged">
 
     <UserControl.Resources>
-        <!-- The details of the game selected in the list. -->
+        <!-- Selected game inspector template (3-column metadata strip + concise actions). -->
         <DataTemplate x:Key="GameDetailsTemplate" x:DataType="scanning:GameItemViewModel">
-            <StackPanel Spacing="14">
-                <StackPanel Spacing="4">
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" IsTextSelectionEnabled="True" Text="{x:Bind Title}" />
-                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.TitleFromFolderNote}" Visibility="{x:Bind local:Ui.Hide(HasCatalogTitle)}" />
+            <StackPanel Spacing="18">
+                <!-- Header: boxed mono status tag + Title + Path -->
+                <StackPanel Spacing="6">
+                    <controls:StatusBadge
+                        HorizontalAlignment="Left"
+                        IsCompact="False"
+                        Status="{x:Bind Status}"
+                        MancpnState="{x:Bind MancpnState}" />
+                    <TextBlock
+                        Style="{StaticResource SectionTitleStyle}"
+                        FontSize="17"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind Title}" />
+                    <TextBlock
+                        Style="{StaticResource SecondaryTextStyle}"
+                        Text="{x:Bind text:UiText.TitleFromFolderNote}"
+                        Visibility="{x:Bind local:Ui.Hide(HasCatalogTitle)}" />
                     <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Directory}" />
                 </StackPanel>
 
-                <controls:StatusBadge HorizontalAlignment="Left" Status="{x:Bind Status}" MancpnState="{x:Bind MancpnState}" />
+                <!-- 3-Column Metadata Strip (VERSION | SIZE | FILES) -->
+                <Border
+                    Background="{ThemeResource HcSurfaceBrush}"
+                    BorderBrush="{ThemeResource HcLineBrush}"
+                    BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
 
-                <StackPanel Spacing="2">
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.StatusMeaningLabel}" />
-                    <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind StatusExplanation}" />
+                        <StackPanel Grid.Column="0" Padding="10,8" Spacing="2">
+                            <TextBlock Style="{StaticResource HcMonoStyle}" FontSize="10" Text="{x:Bind text:UiText.VersionLabel}" />
+                            <TextBlock
+                                Style="{StaticResource LabelStyle}"
+                                FontSize="12"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Text="{x:Bind VersionDisplay}"
+                                ToolTipService.ToolTip="{x:Bind VersionDisplay}" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{ThemeResource HcLineBrush}" />
+
+                        <StackPanel Grid.Column="2" Padding="10,8" Spacing="2">
+                            <TextBlock Style="{StaticResource HcMonoStyle}" FontSize="10" Text="{x:Bind text:UiText.SizeLabel}" />
+                            <TextBlock
+                                Style="{StaticResource LabelStyle}"
+                                FontSize="12"
+                                Typography.NumeralAlignment="Tabular"
+                                TextWrapping="NoWrap"
+                                Text="{x:Bind SizeDisplay}" />
+                        </StackPanel>
+                        <Border Grid.Column="3" Background="{ThemeResource HcLineBrush}" />
+
+                        <StackPanel Grid.Column="4" Padding="10,8" Spacing="2">
+                            <TextBlock Style="{StaticResource HcMonoStyle}" FontSize="10" Text="{x:Bind text:UiText.FilesLabel}" />
+                            <TextBlock
+                                Style="{StaticResource LabelStyle}"
+                                FontSize="12"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Text="{x:Bind FilesShortSummary}"
+                                ToolTipService.ToolTip="{x:Bind FilesSummary}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Status explanation & Next step -->
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.StatusMeaningLabel}" />
+                        <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind StatusExplanation}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.WhatYouCanDoLabel}" />
+                        <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind WhatYouCanDo}" />
+                    </StackPanel>
                 </StackPanel>
 
-                <StackPanel Spacing="2">
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.WhatYouCanDoLabel}" />
-                    <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind WhatYouCanDo}" />
-                </StackPanel>
-
-                <InfoBar
-                    local:AutoHide.WhenEmpty="True"
-                    IsClosable="False"
-                    Severity="Informational"
-                    Message="{x:Bind ReplacementNote}" />
-
-                <controls:LabeledText Label="{x:Bind text:UiText.VersionLabel}" Text="{x:Bind Version}" />
-                <controls:LabeledText Label="{x:Bind text:UiText.SizeLabel}" Text="{x:Bind SizeText}" />
-                <controls:LabeledText Label="{x:Bind text:UiText.FilesLabel}" Text="{x:Bind FilesSummary}" />
-
-                <StackPanel Spacing="4" Visibility="{x:Bind local:Ui.ShowCount(ConflictingEntries.Count)}">
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.OtherEntriesLabel}" />
-                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ConflictingEntries}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="scanning:RegistryEntryItem">
-                                <StackPanel Margin="0,4" Spacing="2">
-                                    <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
-                                    <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind StateText}" />
-                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind FolderText}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-
-                <StackPanel Spacing="4" Visibility="{x:Bind HasAddOns}">
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.AddOnsLabel}" />
-                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind AddOns}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="scanning:AddOnItem">
-                                <StackPanel Margin="0,4" Spacing="2">
-                                    <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Name}" />
-                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind SizeText}" />
-                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind RegistrationText}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <InfoBar
+                <!-- Replacement note callout (when applicable) -->
+                <Border
+                    Style="{StaticResource HcCalloutStyle}"
+                    Visibility="{x:Bind local:Ui.ShowIfReplaceStatus(Status)}">
+                    <TextBlock
                         local:AutoHide.WhenEmpty="True"
-                        IsClosable="False"
-                        Severity="Informational"
-                        Message="{x:Bind AddOnHint}" />
+                        Style="{StaticResource SecondaryTextStyle}"
+                        Text="{x:Bind ReplacementNote}" />
+                </Border>
+
+                <!-- Conflicting entries -->
+                <StackPanel Spacing="6" Visibility="{x:Bind local:Ui.ShowCount(ConflictingEntries.Count)}">
+                    <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.OtherEntriesLabel}" />
+                    <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                        <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ConflictingEntries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="scanning:RegistryEntryItem">
+                                    <StackPanel Padding="10,8" Spacing="2">
+                                        <TextBlock Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind Folder}" />
+                                        <TextBlock Style="{StaticResource TextStyle}" FontSize="12" Text="{x:Bind StateText}" />
+                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind FolderText}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
                 </StackPanel>
 
+                <!-- Add-ons (DLC) -->
+                <StackPanel Spacing="6" Visibility="{x:Bind HasAddOns}">
+                    <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.AddOnsLabel}" />
+                    <Border Background="{ThemeResource HcSurfaceBrush}" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                        <ItemsControl IsTabStop="False" ItemsSource="{x:Bind AddOns}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="scanning:AddOnItem">
+                                    <Grid Padding="10,7" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Style="{StaticResource TextStyle}" FontSize="12" FontWeight="SemiBold" Text="{x:Bind Name}" />
+                                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind RegistrationText}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource HcMonoStyle}" Text="{x:Bind SizeText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <TextBlock
+                        local:AutoHide.WhenEmpty="True"
+                        Style="{StaticResource SecondaryTextStyle}"
+                        Text="{x:Bind AddOnHint}" />
+                </StackPanel>
+
+                <!-- Search warnings -->
                 <StackPanel Spacing="4" Visibility="{x:Bind HasWarnings}">
-                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.WarningsLabel}" />
+                    <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind text:UiText.WarningsLabel}" />
                     <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource BulletTemplate}" ItemsSource="{x:Bind Warnings}" />
                 </StackPanel>
 
-                <StackPanel Spacing="6">
-                    <Button
-                        Command="{x:Bind local:AppShell.Main.CheckFilesCommand}"
-                        CommandParameter="{x:Bind}"
-                        Content="{x:Bind text:UiText.FileCheckButton}"
-                        ToolTipService.ToolTip="{x:Bind text:UiText.CheckFilesTip}" />
-                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.FileCheckStartNote}" Visibility="{x:Bind CanCheckFiles}" />
-                    <TextBlock Style="{StaticResource ReasonTextStyle}" Text="{x:Bind text:UiText.CheckFilesUnavailableText}" Visibility="{x:Bind local:Ui.Hide(CanCheckFiles)}" />
-                </StackPanel>
-
-                <controls:TechnicalDetails Text="{x:Bind TechnicalDetails}" />
+                <!-- Actions: Verify files + Technical details -->
+                <Border BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                    <StackPanel Spacing="10">
+                        <Button
+                            Style="{StaticResource HcSecondaryButtonStyle}"
+                            Command="{x:Bind local:AppShell.Main.CheckFilesCommand}"
+                            CommandParameter="{x:Bind}"
+                            Content="{x:Bind text:UiText.FileCheckButton}"
+                            ToolTipService.ToolTip="{x:Bind text:UiText.CheckFilesTip}" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.FileCheckStartNote}" Visibility="{x:Bind CanCheckFiles}" />
+                        <TextBlock Style="{StaticResource ReasonTextStyle}" Text="{x:Bind text:UiText.CheckFilesUnavailableText}" Visibility="{x:Bind local:Ui.Hide(CanCheckFiles)}" />
+                        <controls:TechnicalDetails Text="{x:Bind TechnicalDetails}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid x:Name="Root" RowSpacing="8">
+    <Grid x:Name="Root">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="LayoutStates">
-                <!-- Wide: the details stand to the right of the list (as written below). -->
                 <VisualState x:Name="Wide" />
-                <!-- Narrow: the details go below the list, with at most a part of its height. -->
                 <VisualState x:Name="Narrow">
                     <VisualState.Setters>
                         <Setter Target="DetailsColumn.Width" Value="0" />
                         <Setter Target="DetailsHost.(Grid.Column)" Value="0" />
                         <Setter Target="DetailsHost.(Grid.Row)" Value="1" />
                         <Setter Target="DetailsHost.Width" Value="NaN" />
-                        <Setter Target="DetailsHost.Margin" Value="0,8,0,0" />
+                        <Setter Target="DetailsHost.BorderThickness" Value="0,1,0,0" />
+                        <Setter Target="FilterActionsPanel.(Grid.Row)" Value="1" />
+                        <Setter Target="FilterActionsPanel.(Grid.Column)" Value="0" />
+                        <Setter Target="FilterActionsPanel.HorizontalAlignment" Value="Left" />
+                        <Setter Target="FilterActionsPanel.Margin" Value="0,8,0,0" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <!-- ============================================================ Folders and search: compact, at most a part of the height -->
-        <ScrollViewer x:Name="TopScroll" Padding="0,0,12,0" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="6">
-                <!-- Folders to search: one line when folders are set (expand to change them); open while the list is empty. -->
-                <Expander
-                    x:Name="FoldersExpander"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch"
-                    AutomationProperties.Name="{x:Bind ViewModel.Folders.Title}"
-                    IsExpanded="{x:Bind local:Ui.Not(ViewModel.Folders.HasFolders), Mode=OneWay}"
-                    ToolTipService.ToolTip="{x:Bind text:UiText.FoldersExpanderTip}">
-                    <Expander.Header>
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon FontSize="16" Glyph="&#xE8B7;" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource LabelStyle}" Text="{x:Bind ViewModel.Folders.Title}" />
+        <!-- ============================================================ Mode A: First-Launch Empty Onboarding -->
+        <ScrollViewer
+            VerticalScrollBarVisibility="Auto"
+            Visibility="{x:Bind local:Ui.ShowEmptyOnboarding(ViewModel.Folders.IsLoaded, ViewModel.Folders.HasFolders), Mode=OneWay}">
+            <Grid Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border
+                    Width="560"
+                    Padding="32"
+                    Background="{ThemeResource HcSurfaceBrush}"
+                    BorderBrush="{ThemeResource HcLineStrongBrush}"
+                    BorderThickness="1">
+                    <StackPanel Spacing="20">
+                        <StackPanel Spacing="8">
                             <TextBlock
-                                Grid.Column="2"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource PathTextStyle}"
-                                Text="{x:Bind ViewModel.Folders.FoldersSummary, Mode=OneWay}"
-                                ToolTipService.ToolTip="{x:Bind ViewModel.Folders.FoldersSummary, Mode=OneWay}" />
-                        </Grid>
-                    </Expander.Header>
-
-                    <StackPanel Spacing="10">
-                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Folders.Explanation}" />
-
-                        <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Folders.Folders}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Grid Margin="0,2" ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <FontIcon FontSize="16" Glyph="&#xE8B7;" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            VerticalAlignment="Center"
-                                            Style="{StaticResource TextStyle}"
-                                            Text="{x:Bind}"
-                                            TextTrimming="CharacterEllipsis"
-                                            TextWrapping="NoWrap"
-                                            ToolTipService.ToolTip="{x:Bind}" />
-                                        <Button
-                                            Grid.Column="2"
-                                            Command="{x:Bind local:AppShell.Main.Folders.RemoveFolderCommand}"
-                                            CommandParameter="{x:Bind}"
-                                            Content="{x:Bind text:UiText.RemoveFolderButton}"
-                                            AutomationProperties.HelpText="{x:Bind}"
-                                            ToolTipService.ToolTip="{x:Bind text:UiText.RemoveFolderTip}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                Style="{StaticResource HcMonoKickerStyle}"
+                                Foreground="{ThemeResource HcRedTextBrush}"
+                                Text="{x:Bind text:UiText.EmptyFoldersKicker}" />
+                            <TextBlock
+                                Style="{StaticResource SectionTitleStyle}"
+                                FontSize="22"
+                                Text="{x:Bind text:UiText.EmptyFoldersTitle}" />
+                            <TextBlock
+                                Style="{StaticResource SecondaryTextStyle}"
+                                FontSize="13"
+                                Text="{x:Bind text:UiText.EmptyFoldersDesc}" />
+                        </StackPanel>
 
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -189,313 +228,595 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Button
-                                x:Name="PickFolderButton"
+                                x:Name="OnboardingPickButton"
+                                Style="{StaticResource HcPrimaryButtonStyle}"
+                                VerticalAlignment="Stretch"
                                 Click="OnPickFolderClick"
                                 Content="{x:Bind text:UiText.AddFolderButton}"
-                                Style="{StaticResource AccentButtonStyle}"
                                 ToolTipService.ToolTip="{x:Bind text:UiText.AddFolderTip}" />
                             <TextBox
-                                x:Name="FolderPathBox"
                                 Grid.Column="1"
-                                MinWidth="120"
+                                Style="{StaticResource HcTextBoxStyle}"
+                                VerticalAlignment="Stretch"
+                                VerticalContentAlignment="Center"
                                 AutomationProperties.Name="{x:Bind text:UiText.FolderPathName}"
                                 PlaceholderText="{x:Bind text:UiText.FolderPathPlaceholder}"
                                 Text="{x:Bind ViewModel.Folders.NewFolderText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
-                                x:Name="AddTypedFolderButton"
                                 Grid.Column="2"
+                                Style="{StaticResource HcSubtleButtonStyle}"
+                                VerticalAlignment="Stretch"
                                 Command="{x:Bind ViewModel.Folders.AddFolderCommand}"
                                 Content="{x:Bind text:UiText.AddTypedFolderButton}"
                                 ToolTipService.ToolTip="{x:Bind text:UiText.AddTypedFolderTip}" />
                         </Grid>
 
-                        <InfoBar
-                            local:AutoHide.WhenEmpty="True"
-                            IsClosable="False"
-                            Message="{x:Bind ViewModel.Folders.LastMessage, Mode=OneWay}"
-                            Severity="{x:Bind local:Ui.Severity(ViewModel.Folders.LastMessageSeverity), Mode=OneWay}" />
+                        <controls:SeverityText
+                            Text="{x:Bind ViewModel.Folders.LastMessage, Mode=OneWay}"
+                            Severity="{x:Bind ViewModel.Folders.LastMessageSeverity, Mode=OneWay}" />
 
-                        <!-- Suggestions: offered while the list is empty; added only on request. -->
-                        <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.Folders.HasSuggestions, Mode=OneWay}">
-                            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind ViewModel.Folders.SuggestionsTitle}" />
-                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Folders.SuggestionsText}" />
-                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Folders.Suggestions}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <Grid Margin="0,2" ColumnSpacing="8">
+                        <!-- Suggested folders from launcher config -->
+                        <StackPanel
+                            Padding="0,12,0,0"
+                            Spacing="10"
+                            BorderBrush="{ThemeResource HcLineBrush}"
+                            BorderThickness="0,1,0,0"
+                            Visibility="{x:Bind ViewModel.Folders.HasSuggestions, Mode=OneWay}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind ViewModel.Folders.SuggestionsTitle}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Style="{StaticResource HcInlineAccentLinkStyle}"
+                                    Command="{x:Bind ViewModel.Folders.AddAllSuggestionsCommand}"
+                                    Content="{x:Bind text:UiText.AddAllSuggestionsButton}"
+                                    ToolTipService.ToolTip="{x:Bind text:UiText.AddAllSuggestionsTip}" />
+                            </Grid>
+                            <Border BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Folders.Suggestions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Grid Padding="12,8" ColumnSpacing="10" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource PathTextStyle}"
+                                                    Foreground="{ThemeResource HcInkBrush}"
+                                                    Text="{x:Bind}"
+                                                    ToolTipService.ToolTip="{x:Bind}" />
+                                                <Button
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource HcSubtleButtonStyle}"
+                                                    Padding="10,4"
+                                                    MinHeight="26"
+                                                    Command="{x:Bind local:AppShell.Main.Folders.AddSuggestionCommand}"
+                                                    CommandParameter="{x:Bind}"
+                                                    Content="{x:Bind text:UiText.AddSuggestionButton}"
+                                                    AutomationProperties.HelpText="{x:Bind}"
+                                                    ToolTipService.ToolTip="{x:Bind text:UiText.AddSuggestionTip}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- ============================================================ Mode B: Active Games Workspace -->
+        <Grid Visibility="{x:Bind local:Ui.ShowFoldersWorkspace(ViewModel.Folders.HasFolders), Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Row 0: Single-Row Workspace Toolbar (Folders popover + Rescan + mono summary) -->
+            <Border
+                Grid.Row="0"
+                Background="{ThemeResource HcBgBrush}"
+                BorderBrush="{ThemeResource HcLineBrush}"
+                BorderThickness="0,0,0,1">
+                <StackPanel>
+                    <Grid Padding="16,9" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Folders Popover Button -->
+                        <Button
+                            x:Name="FoldersButton"
+                            Grid.Column="0"
+                            Style="{StaticResource HcSubtleButtonStyle}"
+                            AutomationProperties.Name="{x:Bind ViewModel.Folders.Title}"
+                            ToolTipService.ToolTip="{x:Bind text:UiText.FoldersExpanderTip}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource HcMonoStyle}"
+                                    Text="{x:Bind local:Ui.FoldersButtonText(ViewModel.Folders.Folders.Count), Mode=OneWay}" />
+                                <TextBlock
+                                    MaxWidth="260"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap"
+                                    Text="{x:Bind ViewModel.Folders.FoldersSummary, Mode=OneWay}"
+                                    ToolTipService.ToolTip="{x:Bind ViewModel.Folders.FoldersSummary, Mode=OneWay}" />
+                                <FontIcon FontSize="9" Glyph="&#xE70D;" Foreground="{ThemeResource HcMutedBrush}" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <StackPanel Width="440" Spacing="12">
+                                        <TextBlock Style="{StaticResource HcMonoKickerStyle}" Text="{x:Bind ViewModel.Folders.Title}" />
+                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Folders.Explanation}" />
+
+                                        <Border BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="1">
+                                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Folders.Folders}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <Grid Padding="10,7" ColumnSpacing="8" BorderBrush="{ThemeResource HcLineBrush}" BorderThickness="0,0,0,1">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock
+                                                                VerticalAlignment="Center"
+                                                                Style="{StaticResource PathTextStyle}"
+                                                                Foreground="{ThemeResource HcInkBrush}"
+                                                                Text="{x:Bind}"
+                                                                ToolTipService.ToolTip="{x:Bind}" />
+                                                            <Button
+                                                                Grid.Column="1"
+                                                                Style="{StaticResource HcInlineAccentLinkStyle}"
+                                                                Foreground="{ThemeResource HcMutedBrush}"
+                                                                Command="{x:Bind local:AppShell.Main.Folders.RemoveFolderCommand}"
+                                                                CommandParameter="{x:Bind}"
+                                                                Content="{x:Bind text:UiText.RemoveFolderButton}"
+                                                                AutomationProperties.HelpText="{x:Bind}"
+                                                                ToolTipService.ToolTip="{x:Bind text:UiText.RemoveFolderTip}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+
+                                        <Grid ColumnSpacing="8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <FontIcon FontSize="16" Glyph="&#xE8B7;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                            <TextBlock
-                                                Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Style="{StaticResource TextStyle}"
-                                                Text="{x:Bind}"
-                                                TextTrimming="CharacterEllipsis"
-                                                TextWrapping="NoWrap"
-                                                ToolTipService.ToolTip="{x:Bind}" />
                                             <Button
+                                                x:Name="PickFolderButton"
+                                                Style="{StaticResource HcDarkButtonStyle}"
+                                                Click="OnPickFolderClick"
+                                                Content="{x:Bind text:UiText.AddFolderButton}"
+                                                ToolTipService.ToolTip="{x:Bind text:UiText.AddFolderTip}" />
+                                            <TextBox
+                                                x:Name="FolderPathBox"
+                                                Grid.Column="1"
+                                                Style="{StaticResource HcTextBoxStyle}"
+                                                AutomationProperties.Name="{x:Bind text:UiText.FolderPathName}"
+                                                PlaceholderText="{x:Bind text:UiText.FolderPathPlaceholder}"
+                                                Text="{x:Bind ViewModel.Folders.NewFolderText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <Button
+                                                x:Name="AddTypedFolderButton"
                                                 Grid.Column="2"
-                                                Command="{x:Bind local:AppShell.Main.Folders.AddSuggestionCommand}"
-                                                CommandParameter="{x:Bind}"
-                                                Content="{x:Bind text:UiText.AddSuggestionButton}"
-                                                AutomationProperties.HelpText="{x:Bind}"
-                                                ToolTipService.ToolTip="{x:Bind text:UiText.AddSuggestionTip}" />
+                                                Style="{StaticResource HcSubtleButtonStyle}"
+                                                Command="{x:Bind ViewModel.Folders.AddFolderCommand}"
+                                                Content="{x:Bind text:UiText.AddTypedFolderButton}"
+                                                ToolTipService.ToolTip="{x:Bind text:UiText.AddTypedFolderTip}" />
                                         </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Button
-                                Command="{x:Bind ViewModel.Folders.AddAllSuggestionsCommand}"
-                                Content="{x:Bind text:UiText.AddAllSuggestionsButton}"
-                                ToolTipService.ToolTip="{x:Bind text:UiText.AddAllSuggestionsTip}" />
+
+                                        <controls:SeverityText
+                                            Text="{x:Bind ViewModel.Folders.LastMessage, Mode=OneWay}"
+                                            Severity="{x:Bind ViewModel.Folders.LastMessageSeverity, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+
+                        <!-- Scan / Rescan (C21) / Stop -->
+                        <Button
+                            x:Name="ScanButton"
+                            Grid.Column="1"
+                            Style="{StaticResource HcSubtleButtonStyle}"
+                            Command="{x:Bind ViewModel.Scan.ScanCommand}"
+                            Content="{x:Bind ViewModel.Scan.ScanButtonText, Mode=OneWay}"
+                            ToolTipService.ToolTip="{x:Bind text:UiText.ScanTip}" />
+                        <Button
+                            Grid.Column="2"
+                            Style="{StaticResource HcSecondaryButtonStyle}"
+                            Command="{x:Bind ViewModel.Scan.CancelCommand}"
+                            Content="{x:Bind text:UiText.CancelScanButton}"
+                            ToolTipService.ToolTip="{x:Bind text:UiText.CancelScanTip}"
+                            Visibility="{x:Bind ViewModel.Scan.IsRunning, Mode=OneWay}" />
+
+                        <!-- Search notices popover (when games > 0 and notices > 0) -->
+                        <Button
+                            Grid.Column="3"
+                            Style="{StaticResource HcSubtleButtonStyle}"
+                            Content="{x:Bind text:UiText.SearchMessagesHeader(ViewModel.Scan.Notices.Count), Mode=OneWay}"
+                            ToolTipService.ToolTip="{x:Bind text:UiText.SearchMessagesTip}"
+                            Visibility="{x:Bind local:Ui.ShowMessagesButton(ViewModel.Scan.Games.Count, ViewModel.Scan.Notices.Count), Mode=OneWay}">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <ScrollViewer Width="480" MaxHeight="400" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource NoticeTemplate}" ItemsSource="{x:Bind ViewModel.Scan.Notices}" />
+                                    </ScrollViewer>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+
+                        <!-- Right mono scan summary / progress -->
+                        <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock
+                                local:AutoHide.WhenEmpty="True"
+                                Style="{StaticResource HcMonoStyle}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Text="{x:Bind ViewModel.Scan.Summary, Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.Scan.Summary, Mode=OneWay}" />
+                            <TextBlock
+                                local:AutoHide.WhenEmpty="True"
+                                Style="{StaticResource HcMonoStyle}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Text="{x:Bind ViewModel.Scan.ProgressText, Mode=OneWay}" />
                         </StackPanel>
-                    </StackPanel>
-                </Expander>
 
-                <!-- Search: one line with the button, the state and the result; progress and notes only when there are any. -->
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Name="ScanButton"
-                        VerticalAlignment="Center"
-                        Command="{x:Bind ViewModel.Scan.ScanCommand}"
-                        Content="{x:Bind text:UiText.ScanButton}"
-                        Style="{StaticResource AccentButtonStyle}"
-                        ToolTipService.ToolTip="{x:Bind text:UiText.ScanTip}" />
-                    <Button
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        Command="{x:Bind ViewModel.Scan.CancelCommand}"
-                        Content="{x:Bind text:UiText.CancelScanButton}"
-                        ToolTipService.ToolTip="{x:Bind text:UiText.CancelScanTip}"
-                        Visibility="{x:Bind ViewModel.Scan.IsRunning, Mode=OneWay}" />
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="0">
-                        <TextBlock
-                            Style="{StaticResource LabelStyle}"
-                            Text="{x:Bind ViewModel.Scan.StatusTitle, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis"
-                            TextWrapping="NoWrap"
-                            ToolTipService.ToolTip="{x:Bind ViewModel.Scan.StatusText, Mode=OneWay}" />
-                        <TextBlock
-                            Style="{StaticResource SecondaryTextStyle}"
-                            Text="{x:Bind ViewModel.Scan.StatusText, Mode=OneWay}"
-                            Visibility="{x:Bind local:Ui.ShowScanExplanation(ViewModel.Scan.State), Mode=OneWay}" />
-                        <TextBlock
-                            local:AutoHide.WhenEmpty="True"
-                            Style="{StaticResource SecondaryTextStyle}"
-                            Text="{x:Bind ViewModel.Scan.Summary, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis"
-                            TextWrapping="NoWrap"
-                            ToolTipService.ToolTip="{x:Bind ViewModel.Scan.Summary, Mode=OneWay}" />
-                        <TextBlock
-                            local:AutoHide.WhenEmpty="True"
-                            Style="{StaticResource SecondaryTextStyle}"
-                            Text="{x:Bind ViewModel.Scan.ProgressText, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis"
-                            TextWrapping="NoWrap"
-                            ToolTipService.ToolTip="{x:Bind ViewModel.Scan.ProgressText, Mode=OneWay}" />
-                    </StackPanel>
-                    <DropDownButton
-                        Grid.Column="3"
-                        VerticalAlignment="Center"
-                        Content="{x:Bind text:UiText.SearchMessagesHeader(ViewModel.Scan.Notices.Count), Mode=OneWay}"
-                        ToolTipService.ToolTip="{x:Bind text:UiText.SearchMessagesTip}"
-                        Visibility="{x:Bind local:Ui.ShowMessagesButton(ViewModel.Scan.Games.Count, ViewModel.Scan.Notices.Count), Mode=OneWay}">
-                        <DropDownButton.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight">
-                                <ScrollViewer Width="520" MaxHeight="440" VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource NoticeTemplate}" ItemsSource="{x:Bind ViewModel.Scan.Notices}" />
-                                </ScrollViewer>
-                            </Flyout>
-                        </DropDownButton.Flyout>
-                    </DropDownButton>
-                    <controls:DetailsButton Grid.Column="4" VerticalAlignment="Center" Text="{x:Bind ViewModel.Scan.ErrorDetails, Mode=OneWay}" />
-                </Grid>
-                <ProgressBar
-                    AutomationProperties.Name="{x:Bind text:UiText.ScanProgressName}"
-                    IsIndeterminate="{x:Bind ViewModel.Scan.IsRunning, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.Scan.IsRunning, Mode=OneWay}" />
-                <TextBlock
-                    local:AutoHide.WhenEmpty="True"
-                    Style="{StaticResource PathTextStyle}"
-                    Text="{x:Bind ViewModel.Scan.ProgressPath, Mode=OneWay}"
-                    ToolTipService.ToolTip="{x:Bind ViewModel.Scan.ProgressPath, Mode=OneWay}" />
-                <InfoBar
-                    local:AutoHide.WhenEmpty="True"
-                    IsClosable="False"
-                    Message="{x:Bind ViewModel.Scan.OutdatedText, Mode=OneWay}"
-                    Severity="Warning" />
-            </StackPanel>
-        </ScrollViewer>
-
-        <!-- ============================================================ Found games and the details of the selected one -->
-        <Grid x:Name="ListArea" Grid.Row="1" SizeChanged="OnListAreaSizeChanged">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition x:Name="DetailsColumn" Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <Border Padding="12,8" Style="{StaticResource CardStyle}">
-                <Grid RowSpacing="4">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind text:UiText.FoundGamesTitle}" />
-                        <TextBlock Grid.Column="1" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.SelectionSummary, Mode=OneWay}" />
+                        <controls:DetailsButton Grid.Column="5" VerticalAlignment="Center" Text="{x:Bind ViewModel.Scan.ErrorDetails, Mode=OneWay}" />
                     </Grid>
 
-                    <!-- No games to list: the messages of the search say why (or the search line says what to do). -->
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="{x:Bind local:Ui.ShowNone(ViewModel.Scan.Games.Count), Mode=OneWay}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Style="{StaticResource ReasonTextStyle}" Text="{x:Bind text:UiText.NoGamesListedText}" />
+                    <!-- Thin scanning progress bar + current path -->
+                    <StackPanel Visibility="{x:Bind ViewModel.Scan.IsRunning, Mode=OneWay}">
+                        <ProgressBar
+                            Height="2"
+                            AutomationProperties.Name="{x:Bind text:UiText.ScanProgressName}"
+                            IsIndeterminate="{x:Bind ViewModel.Scan.IsRunning, Mode=OneWay}" />
+                        <TextBlock
+                            Padding="16,4,16,6"
+                            local:AutoHide.WhenEmpty="True"
+                            Style="{StaticResource PathTextStyle}"
+                            Text="{x:Bind ViewModel.Scan.ProgressPath, Mode=OneWay}" />
+                    </StackPanel>
+
+                    <!-- Outdated scan notice -->
+                    <Border
+                        Background="{ThemeResource HcSurfaceAltBrush}"
+                        BorderBrush="{ThemeResource HcLineBrush}"
+                        BorderThickness="0,1,0,0"
+                        Visibility="{x:Bind ViewModel.Scan.FoldersChangedSinceScan, Mode=OneWay}">
+                        <Grid Padding="16,6" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Scan.OutdatedText, Mode=OneWay}" />
+                            <Button
+                                Grid.Column="1"
+                                Style="{StaticResource HcInlineAccentLinkStyle}"
+                                Command="{x:Bind ViewModel.Scan.ScanCommand}"
+                                Content="{x:Bind ViewModel.Scan.ScanButtonText, Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Row 1: Filter Tabs + Search + Select All Ready (shown when games exist) -->
+            <Border
+                Grid.Row="1"
+                Padding="16,8"
+                Background="{ThemeResource HcSurfaceBrush}"
+                BorderBrush="{ThemeResource HcLineBrush}"
+                BorderThickness="0,0,0,1"
+                Visibility="{x:Bind ViewModel.Scan.HasGames, Mode=OneWay}">
+                <Grid ColumnSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Accessible segmented status filter tabs (D4: RadioButtons for UIA + thick frame + fill) -->
+                    <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <RadioButton
+                            x:Name="FilterAllButton"
+                            GroupName="GameStatusFilter"
+                            Style="{StaticResource HcFilterRadioStyle}"
+                            Checked="OnFilterAllChecked"
+                            Content="{x:Bind ViewModel.Scan.FilterAllText, Mode=OneWay}" />
+                        <RadioButton
+                            x:Name="FilterReadyButton"
+                            GroupName="GameStatusFilter"
+                            Style="{StaticResource HcFilterRadioStyle}"
+                            Checked="OnFilterReadyChecked"
+                            Content="{x:Bind ViewModel.Scan.FilterReadyText, Mode=OneWay}" />
+                        <RadioButton
+                            x:Name="FilterIssuesButton"
+                            GroupName="GameStatusFilter"
+                            Style="{StaticResource HcFilterRadioStyle}"
+                            Checked="OnFilterIssuesChecked"
+                            Content="{x:Bind ViewModel.Scan.FilterIssuesText, Mode=OneWay}" />
+                        <RadioButton
+                            x:Name="FilterRegisteredButton"
+                            GroupName="GameStatusFilter"
+                            Style="{StaticResource HcFilterRadioStyle}"
+                            Checked="OnFilterRegisteredChecked"
+                            Content="{x:Bind ViewModel.Scan.FilterRegisteredText, Mode=OneWay}" />
+                    </StackPanel>
+
+                    <!-- Search + Select all ready (wraps cleanly to row 1 in Narrow layout) -->
+                    <StackPanel
+                        x:Name="FilterActionsPanel"
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="12"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right">
+                        <TextBox
+                            x:Name="SearchBox"
+                            Width="180"
+                            Style="{StaticResource HcTextBoxStyle}"
+                            MinHeight="28"
+                            Padding="8,4"
+                            AutomationProperties.Name="{x:Bind text:UiText.SearchGamesName}"
+                            PlaceholderText="{x:Bind text:UiText.SearchGamesPlaceholder}"
+                            Text="{x:Bind ViewModel.Scan.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!-- Select all ready checkbox (A1: OneWay + explicit Click; D2: Ready only) -->
+                        <Border
+                            Padding="12,0,0,0"
+                            BorderBrush="{ThemeResource HcLineBrush}"
+                            BorderThickness="1,0,0,0"
+                            VerticalAlignment="Center">
+                            <CheckBox
+                                x:Name="SelectAllReadyCheckBox"
+                                MinWidth="0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                IsEnabled="{x:Bind ViewModel.Scan.HasReadyGames, Mode=OneWay}"
+                                IsChecked="{x:Bind ViewModel.Scan.AreAllReadySelected, Mode=OneWay}"
+                                Click="OnSelectAllReadyClick"
+                                Content="{x:Bind text:UiText.SelectAllReadyLabel}" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Row 2: 2-Pane Split (Master List + Inspector; Inspector hides whenever Operation Drawer is open) -->
+            <Grid x:Name="ListArea" Grid.Row="2" SizeChanged="OnListAreaSizeChanged">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="DetailsColumn" Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Left: Flat Game List -->
+                <Grid Grid.Column="0" Background="{ThemeResource HcSurfaceBrush}">
+                    <!-- Empty state when 0 games found -->
+                    <ScrollViewer
+                        Padding="20"
+                        VerticalScrollBarVisibility="Auto"
+                        Visibility="{x:Bind local:Ui.ShowNone(ViewModel.Scan.Games.Count), Mode=OneWay}">
+                        <StackPanel MaxWidth="540" Spacing="10">
+                            <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind ViewModel.Scan.StatusTitle, Mode=OneWay}" />
+                            <TextBlock
+                                Style="{StaticResource SecondaryTextStyle}"
+                                Text="{x:Bind ViewModel.Scan.StatusText, Mode=OneWay}"
+                                Visibility="{x:Bind local:Ui.ShowScanExplanation(ViewModel.Scan.State), Mode=OneWay}" />
                             <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource NoticeTemplate}" ItemsSource="{x:Bind ViewModel.Scan.Notices}" />
                         </StackPanel>
                     </ScrollViewer>
 
+                    <!-- Empty filter match state -->
+                    <StackPanel
+                        Padding="24"
+                        Spacing="10"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Visibility="{x:Bind ViewModel.Scan.ShowEmptyFilterMessage, Mode=OneWay}">
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind text:UiText.NoMatchingGamesText}" />
+                        <Button
+                            Style="{StaticResource HcSubtleButtonStyle}"
+                            Click="OnResetFiltersClick"
+                            Content="{x:Bind text:UiText.ResetFiltersButton}" />
+                    </StackPanel>
+
                     <ListView
                         x:Name="GamesList"
-                        Grid.Row="1"
+                        Padding="0"
                         AutomationProperties.Name="{x:Bind text:UiText.FoundGamesTitle}"
                         ContainerContentChanging="OnGameContainerChanging"
-                        ItemsSource="{x:Bind ViewModel.Scan.Games}"
+                        ItemsSource="{x:Bind ViewModel.Scan.FilteredGames}"
                         SelectionChanged="OnGameSelectionChanged"
                         SelectionMode="Single"
                         TabNavigation="Local"
-                        Visibility="{x:Bind local:Ui.ShowCount(ViewModel.Scan.Games.Count), Mode=OneWay}">
+                        Visibility="{x:Bind ViewModel.Scan.HasFilteredGames, Mode=OneWay}">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="MinHeight" Value="54" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="scanning:GameItemViewModel">
-                                <Grid Padding="0,6" ColumnSpacing="12" Opacity="{x:Bind local:Ui.Dim(IsDimmed)}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <CheckBox
-                                        MinWidth="0"
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.Name="{x:Bind Title}"
-                                        IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
-                                        IsEnabled="{x:Bind CanChangeSelection}"
-                                        ToolTipService.ToolTip="{x:Bind local:Ui.SelectTip(CanImport)}" />
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+                                <Border
+                                    BorderBrush="{ThemeResource HcLineBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="16,10">
+                                    <Grid ColumnSpacing="12" Opacity="{x:Bind local:Ui.Dim(IsDimmed)}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox
+                                            MinWidth="0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="{x:Bind Title}"
+                                            IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                            IsEnabled="{x:Bind CanChangeSelection}"
+                                            ToolTipService.ToolTip="{x:Bind local:Ui.SelectTip(CanImport)}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock
+                                                Style="{StaticResource LabelStyle}"
+                                                Text="{x:Bind Title}"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap"
+                                                ToolTipService.ToolTip="{x:Bind Title}" />
+                                            <TextBlock
+                                                Style="{StaticResource PathTextStyle}"
+                                                Text="{x:Bind Directory}"
+                                                ToolTipService.ToolTip="{x:Bind Directory}" />
+                                        </StackPanel>
+                                        <controls:StatusBadge
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            IsCompact="True"
+                                            Status="{x:Bind Status}"
+                                            MancpnState="{x:Bind MancpnState}" />
                                         <TextBlock
-                                            Style="{StaticResource LabelStyle}"
-                                            Text="{x:Bind Title}"
-                                            TextTrimming="CharacterEllipsis"
-                                            TextWrapping="NoWrap"
-                                            ToolTipService.ToolTip="{x:Bind Title}" />
-                                        <TextBlock Style="{StaticResource PathTextStyle}" Text="{x:Bind Directory}" ToolTipService.ToolTip="{x:Bind Directory}" />
-                                    </StackPanel>
-                                    <controls:StatusBadge Grid.Column="2" VerticalAlignment="Center" Status="{x:Bind Status}" MancpnState="{x:Bind MancpnState}" />
-                                    <TextBlock
-                                        Grid.Column="3"
-                                        MinWidth="64"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource SecondaryTextStyle}"
-                                        Text="{x:Bind SizeText}"
-                                        TextAlignment="Right" />
-                                </Grid>
+                                            Grid.Column="3"
+                                            MinWidth="68"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource HcMonoStyle}"
+                                            Text="{x:Bind SizeText}"
+                                            TextAlignment="Right" />
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
                 </Grid>
-            </Border>
 
-            <!-- Details of the selected game: to the right (wide) or below the list (narrow); they scroll. -->
+                <!-- Right: Selected Game Inspector (flat hairline separation, never boxed card) -->
+                <Border
+                    x:Name="DetailsHost"
+                    Grid.Column="1"
+                    Width="390"
+                    Background="{ThemeResource HcBgBrush}"
+                    BorderBrush="{ThemeResource HcLineBrush}"
+                    BorderThickness="1,0,0,0">
+                    <ScrollViewer Padding="20,18" VerticalScrollBarVisibility="Auto">
+                        <Grid>
+                            <TextBlock
+                                Style="{StaticResource ReasonTextStyle}"
+                                Text="{x:Bind text:UiText.NoGameSelectedText}"
+                                Visibility="{x:Bind local:Ui.ShowIfNotSelected(GamesList.SelectedIndex), Mode=OneWay}" />
+                            <ContentControl
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Content="{x:Bind GamesList.SelectedItem, Mode=OneWay}"
+                                ContentTemplate="{StaticResource GameDetailsTemplate}"
+                                IsTabStop="False"
+                                Visibility="{x:Bind local:Ui.ShowIfSelected(GamesList.SelectedIndex), Mode=OneWay}" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- Row 3: Bottom Action Bar (Single Primary Red Focal CTA) -->
             <Border
-                x:Name="DetailsHost"
-                Grid.Column="1"
-                Width="360"
-                Margin="12,0,0,0"
-                Padding="0"
-                Style="{StaticResource CardStyle}">
-                <ScrollViewer Padding="16,12" VerticalScrollBarVisibility="Auto">
-                    <Grid>
+                Grid.Row="3"
+                Padding="16,10"
+                Background="{ThemeResource HcSurfaceBrush}"
+                BorderBrush="{ThemeResource HcLineBrush}"
+                BorderThickness="0,1,0,0">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Selection summary (with D3 hidden-by-filter line) OR blocker reason with inline Launcher Close fix -->
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                FontWeight="Medium"
+                                Foreground="{ThemeResource HcInkBrush}"
+                                Text="{x:Bind ViewModel.SelectedSummaryText, Mode=OneWay}"
+                                Visibility="{x:Bind local:Ui.Hide(ViewModel.HasImportUnavailableReason), Mode=OneWay}" />
+
+                            <TextBlock
+                                x:Name="ImportReasonText"
+                                VerticalAlignment="Center"
+                                MaxLines="2"
+                                FontSize="12"
+                                FontWeight="Medium"
+                                Foreground="{ThemeResource HcMutedBrush}"
+                                Text="{x:Bind ViewModel.ImportUnavailableReason, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.ImportUnavailableReason, Mode=OneWay}"
+                                Visibility="{x:Bind local:Ui.ShowFirstWithoutSecond(ViewModel.HasImportUnavailableReason, ViewModel.IsLauncherBlocker), Mode=OneWay}" />
+
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource HcRedTextBrush}"
+                                Text="{x:Bind ViewModel.ImportUnavailableReason, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsLauncherBlocker, Mode=OneWay}" />
+
+                            <Button
+                                Style="{StaticResource HcInlineAccentLinkStyle}"
+                                Command="{x:Bind ViewModel.Launcher.RequestCloseCommand}"
+                                Content="{x:Bind text:UiText.CloseLauncherButton}"
+                                ToolTipService.ToolTip="{x:Bind text:UiText.CloseLauncherTip}"
+                                Visibility="{x:Bind local:Ui.ShowBoth(ViewModel.IsLauncherBlocker, ViewModel.Launcher.CanRequestClose), Mode=OneWay}" />
+                        </StackPanel>
+
                         <TextBlock
-                            Style="{StaticResource ReasonTextStyle}"
-                            Text="{x:Bind text:UiText.NoGameSelectedText}"
-                            Visibility="{x:Bind local:Ui.ShowIfNotSelected(GamesList.SelectedIndex), Mode=OneWay}" />
-                        <ContentControl
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            Content="{x:Bind GamesList.SelectedItem, Mode=OneWay}"
-                            ContentTemplate="{StaticResource GameDetailsTemplate}"
-                            IsTabStop="False"
-                            Visibility="{x:Bind local:Ui.ShowIfSelected(GamesList.SelectedIndex), Mode=OneWay}" />
-                    </Grid>
-                </ScrollViewer>
+                            x:Name="HiddenSelectedText"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            Text="{x:Bind ViewModel.HiddenSelectedText, Mode=OneWay}"
+                            Visibility="{x:Bind local:Ui.ShowFirstWithoutSecond(ViewModel.HasHiddenSelected, ViewModel.HasImportUnavailableReason), Mode=OneWay}" />
+                    </StackPanel>
+
+                    <!-- Right: Secondary Undo + ONE Primary CTA -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button
+                            Style="{StaticResource HcSubtleButtonStyle}"
+                            Command="{x:Bind ViewModel.UndoLatestImportCommand}"
+                            Content="{x:Bind text:UiText.UndoLastImportButton}"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.History.LatestUndoableText, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.History.HasUndoable, Mode=OneWay}" />
+                        <Button
+                            x:Name="ImportButton"
+                            Style="{StaticResource HcPrimaryButtonStyle}"
+                            Command="{x:Bind ViewModel.ImportFlow.StartCommand}"
+                            Content="{x:Bind ViewModel.ImportButtonText, Mode=OneWay}"
+                            ToolTipService.ToolTip="{x:Bind text:UiText.ImportSelectedTip}" />
+                    </StackPanel>
+                </Grid>
             </Border>
         </Grid>
-
-        <!-- ============================================================ Import and undo: always in sight -->
-        <Border
-            Grid.Row="2"
-            Padding="0,8,0,0"
-            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-            BorderThickness="0,1,0,0">
-            <Grid ColumnSpacing="12" RowSpacing="2">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Button
-                    x:Name="ImportButton"
-                    VerticalAlignment="Center"
-                    Command="{x:Bind ViewModel.ImportFlow.StartCommand}"
-                    Content="{x:Bind text:UiText.ImportSelectedButton}"
-                    Style="{StaticResource AccentButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind text:UiText.ImportSelectedTip}" />
-                <TextBlock
-                    x:Name="ImportReasonText"
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    MaxLines="2"
-                    Style="{StaticResource ReasonTextStyle}"
-                    Text="{x:Bind ViewModel.ImportUnavailableReason, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis"
-                    ToolTipService.ToolTip="{x:Bind ViewModel.ImportUnavailableReason, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.HasImportUnavailableReason, Mode=OneWay}" />
-                <Button
-                    Grid.Column="2"
-                    VerticalAlignment="Center"
-                    Command="{x:Bind ViewModel.UndoLatestImportCommand}"
-                    Content="{x:Bind text:UiText.UndoLastImportButton}"
-                    ToolTipService.ToolTip="{x:Bind text:UiText.UndoImportTip}"
-                    Visibility="{x:Bind ViewModel.History.HasUndoable, Mode=OneWay}" />
-                <TextBlock
-                    Grid.Row="1"
-                    Grid.ColumnSpan="3"
-                    HorizontalAlignment="Right"
-                    Style="{StaticResource SecondaryTextStyle}"
-                    Text="{x:Bind ViewModel.History.LatestUndoableText, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.History.HasUndoable, Mode=OneWay}" />
-            </Grid>
-        </Border>
     </Grid>
 </UserControl>

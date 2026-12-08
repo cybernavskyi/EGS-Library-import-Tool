@@ -34,6 +34,10 @@ public static class Ui
 
     public static Visibility ShowEither(bool first, bool second) => Show(first || second);
 
+    public static Visibility ShowBoth(bool first, bool second) => Show(first && second);
+
+    public static Visibility ShowFirstWithoutSecond(bool first, bool second) => Show(first && !second);
+
     public static Visibility ShowAny(bool a, bool b, bool c, bool d, bool e, bool f) => Show(Any(a, b, c, d, e, f));
 
     public static bool Any(bool a, bool b, bool c, bool d, bool e, bool f) => a || b || c || d || e || f;
@@ -43,7 +47,7 @@ public static class Ui
 
     public static Visibility ShowIfNotSelected(int selectedIndex) => Show(selectedIndex < 0);
 
-    public static double Dim(bool dimmed) => dimmed ? 0.6 : 1.0;
+    public static double Dim(bool dimmed) => dimmed ? 0.58 : 1.0;
 
     public static InfoBarSeverity Severity(NotificationSeverity severity) => severity switch
     {
@@ -53,14 +57,31 @@ public static class Ui
         _ => InfoBarSeverity.Informational,
     };
 
-    public static InfoBarSeverity InterruptedSeverity(InterruptedImportKind kind) =>
-        kind == InterruptedImportKind.Interrupted ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
+    public static Visibility ShowSeveritySuccess(NotificationSeverity severity) => Show(severity == NotificationSeverity.Success);
+
+    public static Visibility ShowSeverityWarning(NotificationSeverity severity) => Show(severity == NotificationSeverity.Warning);
+
+    public static Visibility ShowSeverityError(NotificationSeverity severity) => Show(severity == NotificationSeverity.Error);
+
+    public static Visibility ShowSeverityInfo(NotificationSeverity severity) => Show(severity == NotificationSeverity.Info);
+
+    public static string SeverityLabel(NotificationSeverity severity) => UiText.SeverityLabel(severity);
+
+    public static Visibility ShowInterruptedError(InterruptedImportKind kind) => Show(kind == InterruptedImportKind.Interrupted);
+
+    public static Visibility ShowInterruptedWarning(InterruptedImportKind kind) => Show(kind != InterruptedImportKind.Interrupted);
 
     /// <summary>The explanation of the search state is needed only before a search, or after a stopped or failed one.</summary>
     public static Visibility ShowScanExplanation(ScanState state) => Show(state is not (ScanState.Running or ScanState.Completed));
 
     /// <summary>The messages of the search go behind a button while games are listed (otherwise they stand in the list's place).</summary>
     public static Visibility ShowMessagesButton(int gameCount, int noticeCount) => Show(gameCount > 0 && noticeCount > 0);
+
+    public static Visibility ShowEmptyOnboarding(bool isLoaded, bool hasFolders) => Show(isLoaded && !hasFolders);
+
+    public static Visibility ShowFoldersWorkspace(bool hasFolders) => Show(hasFolders);
+
+    public static string FoldersButtonText(int count) => UiText.FoldersButtonLabel(count);
 
     public static string SelectTip(bool canImport) => canImport ? UiText.SelectGameTip : UiText.CannotSelectGameTip;
 
@@ -70,7 +91,9 @@ public static class Ui
 
     public static Visibility ShowHistoryLoading(HistoryLoadStatus status) => Show(status == HistoryLoadStatus.NotLoaded);
 
-    // ---------------------------------------------------------------- Status of a found game (used in code, not bound)
+    // ---------------------------------------------------------------- Status of a found game (used in code and flat bindings)
+
+    public static Visibility ShowIfReplaceStatus(GameStatus status) => Show(IsReplaceStatus(status));
 
     public static bool IsReadyStatus(GameStatus status) => status == GameStatus.Ready;
 

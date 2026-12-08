@@ -1,31 +1,35 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using EgsLibraryImporter.App.Views;
 using EgsLibraryImporter.Presentation;
 using EgsLibraryImporter.Presentation.Infrastructure;
 using EgsLibraryImporter.Presentation.Text;
+using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Windows.Graphics;
+using Windows.UI;
 
 namespace EgsLibraryImporter.App;
 
 /// <summary>
-/// The one window. Its code only does what a binding can't: the start of the window model, the launcher check on a
-/// timer and on activation, the window size, and refusing to close while files are being changed.
+/// The one window. Its code only does what a binding can't: custom integrated title bar, the start of the window
+/// model, the launcher check on a timer and on activation, live language switching, the window size, and refusing to
+/// close while files are being changed.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
     private const int StartWidth = 1280;
-    private const int StartHeight = 840;
+    private const int StartHeight = 820;
     private const int MinimumWidth = 760;
-    private const int MinimumHeight = 640;
+    private const int MinimumHeight = 620;
 
     private static readonly TimeSpan LauncherCheckInterval = TimeSpan.FromMilliseconds(2500);
 
     private readonly MainViewModel? _main;
-    private readonly MainView? _view;
+    private MainView? _view;
     private DispatcherQueueTimer? _launcherTimer;
     private bool _launcherCheckRunning;
     private bool _started;
@@ -37,18 +41,23 @@ public sealed partial class MainWindow : Window
         Title = UiText.AppTitle;
         AppShell.WindowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         SetUpSize();
+
         if (AppShell.ForcedTheme is { } theme)
         {
+            Host.RequestedTheme = theme == ApplicationTheme.Light ? ElementTheme.Light : ElementTheme.Dark;
             // The title bar follows the forced theme too, not only the content.
             AppWindow.TitleBar.PreferredTheme = theme == ApplicationTheme.Light ? TitleBarTheme.Light : TitleBarTheme.Dark;
         }
 
+        ExtendsContentIntoTitleBar = true;
+        Host.ActualThemeChanged += (_, _) => ApplyTitleBarColors();
+        ApplyTitleBarColors();
+
         if (startup.Main is { } main)
         {
             _main = main;
-            _view = new MainView();
-            Host.Children.Add(_view);
-            _view.Loaded += OnViewLoaded;
+            AppShell.SwitchLanguageAsync = SwitchLanguageAsync;
+            MountMainView(showHistory: false, selectedGameDirectory: null);
             Activated += OnActivated;
             AppWindow.Closing += OnClosing;
             main.ImportFlow.PropertyChanged += OnWritingFlowChanged;
@@ -61,6 +70,67 @@ public sealed partial class MainWindow : Window
         {
             Host.Children.Add(new StartupErrorView(startup));
         }
+    }
+
+    private void MountMainView(bool showHistory, string? selectedGameDirectory)
+    {
+        Host.Children.Clear();
+        _view = new MainView(showHistory, selectedGameDirectory);
+        Host.Children.Add(_view);
+        SetTitleBar(_view.DragRegion);
+        if (!_started)
+        {
+            _view.Loaded += OnViewLoaded;
+        }
+    }
+
+    private async Task SwitchLanguageAsync(AppLanguage? explicitLanguage)
+    {
+        if (_main is null || !_main.CanChangeLanguage)
+        {
+            return;
+        }
+
+        var desiredSaved = explicitLanguage is { } lang ? AppLanguages.ToCode(lang) : null;
+        var desiredResolved = explicitLanguage ?? AppLanguages.DetectFromCulture(CultureInfo.CurrentUICulture);
+        if (desiredResolved == UiText.CurrentLanguage
+            && string.Equals(desiredSaved, _main.Folders.SavedLanguage, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var showHistory = _view?.IsHistorySelected ?? false;
+        var selectedGame = _view?.SelectedGameDirectory;
+
+        await _main.ChangeLanguageAsync(explicitLanguage, CultureInfo.CurrentUICulture);
+        Title = UiText.AppTitle;
+        AppShell.VersionText = UiText.VersionText(AppShell.RawDisplayVersion);
+        AppShell.RefreshTestModeText();
+        MountMainView(showHistory, selectedGame);
+    }
+
+    private void ApplyTitleBarColors()
+    {
+        if (!AppWindowTitleBar.IsCustomizationSupported())
+        {
+            return;
+        }
+
+        var tb = AppWindow.TitleBar;
+        var isLight = Host.ActualTheme == ElementTheme.Light;
+        var fg = isLight ? Color.FromArgb(255, 0x24, 0x24, 0x24) : Color.FromArgb(255, 0xF2, 0xF2, 0xF2);
+        var muted = isLight ? Color.FromArgb(255, 0x6B, 0x6B, 0x6B) : Color.FromArgb(255, 0x9E, 0x9E, 0x9E);
+        var hoverBg = isLight ? Color.FromArgb(255, 0xEC, 0xEC, 0xEE) : Color.FromArgb(255, 0x28, 0x28, 0x2B);
+        var pressedBg = isLight ? Color.FromArgb(255, 0xE1, 0xE1, 0xE4) : Color.FromArgb(255, 0x32, 0x32, 0x36);
+
+        tb.ButtonBackgroundColor = Colors.Transparent;
+        tb.ButtonInactiveBackgroundColor = Colors.Transparent;
+        tb.ButtonForegroundColor = fg;
+        tb.ButtonInactiveForegroundColor = muted;
+        tb.ButtonHoverBackgroundColor = hoverBg;
+        tb.ButtonHoverForegroundColor = fg;
+        tb.ButtonPressedBackgroundColor = pressedBg;
+        tb.ButtonPressedForegroundColor = fg;
     }
 
     /// <summary>A writing operation runs: closing now could leave the launcher's list or a folder half-changed.</summary>

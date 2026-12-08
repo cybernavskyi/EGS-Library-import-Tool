@@ -80,6 +80,7 @@ public sealed class ImportHistoryViewModel : ObservableObject
 
     private HistoryLoadStatus _loadStatus = HistoryLoadStatus.NotLoaded;
     private ImportHistoryItem? _latestUndoable;
+    private IReadOnlyList<BackupInfo> _lastBackups = [];
 
     /// <param name="startCleanup">Starts moving the old folders of an import to the Recycle Bin (by its backup id); null: not offered.</param>
     /// <param name="canStartCleanup">Whether such a cleanup can be started now.</param>
@@ -243,17 +244,9 @@ public sealed class ImportHistoryViewModel : ObservableObject
         try
         {
             var backups = await Task.Run(() => _createService().ListBackups());
-            var zone = _time.LocalTimeZone;
-            var items = backups.Select(b => ToItem(b, zone)).ToList();
-
-            Items.Clear();
-            foreach (var item in items)
-            {
-                Items.Add(item);
-            }
-
+            _lastBackups = backups;
+            RebuildItems();
             LoadStatus = HistoryLoadStatus.Loaded;
-            LatestUndoable = items.FirstOrDefault(i => i.CanUndo);
         }
         catch (Exception ex)
         {
@@ -265,6 +258,37 @@ public sealed class ImportHistoryViewModel : ObservableObject
         }
 
         RaiseCommands();
+    }
+
+    /// <summary>Rebuilds localized history rows after a live language switch without re-reading disk.</summary>
+    public void RefreshLocalizedTexts()
+    {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(EmptyText));
+        OnPropertyChanged(nameof(UndoButtonText));
+        OnPropertyChanged(nameof(CleanUpButtonText));
+        if (_loadStatus == HistoryLoadStatus.Loaded)
+        {
+            RebuildItems();
+        }
+        else
+        {
+            OnPropertyChanged(nameof(LatestUndoableText));
+        }
+    }
+
+    private void RebuildItems()
+    {
+        var zone = _time.LocalTimeZone;
+        var items = _lastBackups.Select(b => ToItem(b, zone)).ToList();
+        Items.Clear();
+        foreach (var item in items)
+        {
+            Items.Add(item);
+        }
+
+        LatestUndoable = items.FirstOrDefault(i => i.CanUndo);
+        OnPropertyChanged(nameof(LatestUndoableText));
     }
 
     internal void RaiseCommands()

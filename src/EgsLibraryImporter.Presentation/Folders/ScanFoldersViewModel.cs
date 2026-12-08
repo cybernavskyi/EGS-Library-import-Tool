@@ -56,6 +56,8 @@ public sealed class ScanFoldersViewModel : ObservableObject
     private string? _lastMessage;
     private NotificationSeverity _lastMessageSeverity = NotificationSeverity.Info;
     private bool _isLoaded;
+    private string? _savedLanguage;
+    private bool _preserveDamagedFile;
 
     public ScanFoldersViewModel(IUserSettingsStore store, EpicPaths paths, NotificationCenter notifications)
     {
@@ -132,6 +134,21 @@ public sealed class ScanFoldersViewModel : ObservableObject
         private set => SetProperty(ref _isLoaded, value);
     }
 
+    /// <summary>Explicit language code saved in settings ("en", "ru", "uk"), or null for auto-detect.</summary>
+    public string? SavedLanguage
+    {
+        get => _savedLanguage;
+        private set
+        {
+            if (SetProperty(ref _savedLanguage, value))
+            {
+                OnPropertyChanged(nameof(IsAutoLanguage));
+            }
+        }
+    }
+
+    public bool IsAutoLanguage => string.IsNullOrWhiteSpace(_savedLanguage);
+
     public AsyncCommand AddFolderCommand { get; }
 
     /// <summary>Parameter: the folder (string) to remove.</summary>
@@ -160,7 +177,8 @@ public sealed class ScanFoldersViewModel : ObservableObject
                 result = new SettingsLoadResult(UserSettings.Default, SettingsLoadStatus.Unreadable, ex.ToString());
             }
 
-            if (result.Status is SettingsLoadStatus.Corrupt or SettingsLoadStatus.Unreadable)
+            _preserveDamagedFile = result.Status is SettingsLoadStatus.Corrupt or SettingsLoadStatus.Unreadable;
+            if (_preserveDamagedFile)
             {
                 _notifications.Add(UiText.SettingsLoadProblem(result.Error));
             }
@@ -174,6 +192,7 @@ public sealed class ScanFoldersViewModel : ObservableObject
                 }
             }
 
+            SavedLanguage = result.Settings?.Language;
             IsLoaded = true;
             FoldersChanged?.Invoke(this, EventArgs.Empty);
             if (Folders.Count == 0)
@@ -237,6 +256,7 @@ public sealed class ScanFoldersViewModel : ObservableObject
             }
 
             Folders.Remove(existing);
+            _preserveDamagedFile = false;
             LastMessage = UiText.FolderRemoved(existing);
             LastMessageSeverity = NotificationSeverity.Info;
             FoldersChanged?.Invoke(this, EventArgs.Empty);
@@ -332,6 +352,7 @@ public sealed class ScanFoldersViewModel : ObservableObject
         }
 
         Folders.Add(full);
+        _preserveDamagedFile = false;
         FoldersChanged?.Invoke(this, EventArgs.Empty);
         await SaveAsync();
         return nested.Count > 0
@@ -339,9 +360,43 @@ public sealed class ScanFoldersViewModel : ObservableObject
             : Result(FolderAddOutcome.Added, full);
     }
 
+    /// <summary>
+    /// Persists the user's chosen language while keeping the current folder list. When settings have not been loaded yet
+    /// or the settings file failed to load (corrupt or unreadable) and folders haven't been changed yet, the file is left
+    /// untouched and the language stays in memory until the user edits the folder list. Never throws.
+    /// </summary>
+    public async Task SaveLanguageAsync(AppLanguage? language)
+    {
+        try
+        {
+            SavedLanguage = language is { } lang ? AppLanguages.ToCode(lang) : null;
+            if (_preserveDamagedFile || !IsLoaded)
+            {
+                return;
+            }
+
+            await SaveAsync();
+        }
+        catch (Exception ex)
+        {
+            _notifications.ReportUnexpected(ex);
+        }
+    }
+
+    /// <summary>Refreshes localized headers after a live language switch and clears stale feedback.</summary>
+    public void RefreshLocalizedTexts()
+    {
+        LastMessage = null;
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Explanation));
+        OnPropertyChanged(nameof(SuggestionsTitle));
+        OnPropertyChanged(nameof(SuggestionsText));
+        OnPropertyChanged(nameof(FoldersSummary));
+    }
+
     private async Task SaveAsync()
     {
-        var settings = new UserSettings { ScanFolders = Folders.ToList() };
+        var settings = new UserSettings { ScanFolders = Folders.ToList(), Language = _savedLanguage };
         await _saveGate.WaitAsync();
         try
         {

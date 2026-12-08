@@ -7,20 +7,31 @@
     xmlns:controls="using:EgsLibraryImporter.App.Controls"
     xmlns:text="using:EgsLibraryImporter.Presentation.Text">
 
-    <!-- Shown instead of the main view when the program can't start: nothing is read or changed. -->
-    <ScrollViewer>
-        <StackPanel MaxWidth="760" Margin="24" Spacing="16">
-            <StackPanel Spacing="2">
-                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind text:UiText.AppTitle}" />
-                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind local:AppShell.VersionText}" />
-            </StackPanel>
-            <InfoBar
-                Style="{StaticResource PanelInfoBarStyle}"
-                Severity="Error"
-                Title="{x:Bind Startup.ErrorTitle}"
-                Message="{x:Bind Startup.ErrorText}">
-                <controls:TechnicalDetails Margin="0,0,0,12" Text="{x:Bind Startup.ErrorDetails}" />
-            </InfoBar>
-        </StackPanel>
+    <ScrollViewer Background="{ThemeResource HcBgBrush}">
+        <Grid Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border
+                Width="600"
+                Background="{ThemeResource HcSurfaceBrush}"
+                BorderBrush="{ThemeResource HcLineStrongBrush}"
+                BorderThickness="1">
+                <StackPanel>
+                    <Border Height="3" Background="{ThemeResource HcRedBrush}" />
+                    <StackPanel Padding="28" Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                FontFamily="Segoe UI Variable Display, Segoe UI"
+                                FontSize="13"
+                                FontWeight="ExtraBold"
+                                Foreground="{ThemeResource HcInkBrush}"
+                                Text="EGS LIBRARY IMPORTER" />
+                            <TextBlock Style="{StaticResource HcMonoStyle}" VerticalAlignment="Center" Text="{x:Bind local:AppShell.VersionText}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="{x:Bind Startup.ErrorTitle}" />
+                        <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Startup.ErrorText}" />
+                        <controls:TechnicalDetails Text="{x:Bind Startup.ErrorDetails}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </ScrollViewer>
 </UserControl>

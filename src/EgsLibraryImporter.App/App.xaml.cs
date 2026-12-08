@@ -29,14 +29,19 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _dispatcher = DispatcherQueue.GetForCurrentThread();
-        AppShell.VersionText = UiText.VersionText(DisplayVersion());
+        var startupArgs = StartupArguments();
+        UiText.SetLanguage(AppStartup.ResolveInitialLanguage(startupArgs));
 
-        var startup = AppStartup.Create(StartupArguments(), JournalVersion());
+        AppShell.RawDisplayVersion = DisplayVersion();
+        AppShell.VersionText = UiText.VersionText(AppShell.RawDisplayVersion);
+
+        var startup = AppStartup.Create(startupArgs, JournalVersion());
         if (startup.Main is { } main)
         {
             AppShell.Main = main;
-            AppShell.TestModeText = startup.TestModeText ?? string.Empty;
-            AppShell.IsTestMode = startup.TestModeText is not null;
+            AppShell.TestModeEpicData = startup.TestModeEpicData;
+            AppShell.TestModeDataDir = startup.TestModeDataDir;
+            AppShell.RefreshTestModeText();
         }
 
         var window = new MainWindow(startup);

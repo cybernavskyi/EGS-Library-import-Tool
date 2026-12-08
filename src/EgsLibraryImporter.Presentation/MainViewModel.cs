@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using EgsLibraryImporter.Presentation.Cleanup;
 using EgsLibraryImporter.Presentation.Folders;
 using EgsLibraryImporter.Presentation.History;
@@ -22,6 +23,7 @@ public sealed class MainViewModel : ObservableObject
 {
     private IReadOnlyList<GameItemViewModel> _selectedGames = [];
     private int _importableCount;
+    private int _hiddenSelectedCount;
     private ImportBlocker _importBlocker = ImportBlocker.Busy;
     private bool _isInitialized;
     private bool _initializing;
@@ -122,6 +124,7 @@ public sealed class MainViewModel : ObservableObject
             if (e.PropertyName == nameof(BusyTracker.IsBusy))
             {
                 OnPropertyChanged(nameof(IsBusy));
+                OnPropertyChanged(nameof(CanChangeLanguage));
                 InitializeCommand.RaiseCanExecuteChanged();
                 RescanCommand.RaiseCanExecuteChanged();
                 UpdateImportAvailability();
@@ -139,6 +142,7 @@ public sealed class MainViewModel : ObservableObject
             UpdateImportAvailability();
             ImportFlow.CheckPlanIsCurrent();
         };
+        Scan.FilterChanged += (_, _) => UpdateHiddenSelected();
         Launcher.PropertyChanged += OnPartChanged;
         InterruptedImports.PropertyChanged += OnPartChanged;
         Folders.FoldersChanged += (_, _) => RescanCommand.RaiseCanExecuteChanged();
@@ -226,6 +230,30 @@ public sealed class MainViewModel : ObservableObject
 
     public string SelectionSummary => UiText.SelectionSummary(SelectedCount, ImportableCount);
 
+    public long SelectedTotalBytes => _selectedGames.Sum(g => g.SizeBytes);
+
+    public string SelectedSummaryText => UiText.SelectionSummaryWithSize(SelectedCount, SelectedTotalBytes);
+
+    /// <summary>D3: selected games currently hidden by the active status filter or search query.</summary>
+    public int HiddenSelectedCount
+    {
+        get => _hiddenSelectedCount;
+        private set
+        {
+            if (SetProperty(ref _hiddenSelectedCount, value))
+            {
+                OnPropertyChanged(nameof(HasHiddenSelected));
+                OnPropertyChanged(nameof(HiddenSelectedText));
+            }
+        }
+    }
+
+    public bool HasHiddenSelected => _hiddenSelectedCount > 0;
+
+    public string? HiddenSelectedText => _hiddenSelectedCount > 0 ? UiText.HiddenByFilterText(_hiddenSelectedCount) : null;
+
+    public string ImportButtonText => UiText.ImportSelectedButtonWithCount(SelectedCount);
+
     public ImportBlocker ImportBlocker
     {
         get => _importBlocker;
@@ -236,6 +264,7 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(CanImport));
                 OnPropertyChanged(nameof(ImportUnavailableReason));
                 OnPropertyChanged(nameof(HasImportUnavailableReason));
+                OnPropertyChanged(nameof(IsLauncherBlocker));
             }
         }
     }
@@ -244,6 +273,64 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Importing is unavailable and <see cref="ImportUnavailableReason"/> says why.</summary>
     public bool HasImportUnavailableReason => _importBlocker != ImportBlocker.None;
+
+    /// <summary>True when Epic Games Launcher running is the active blocker for import.</summary>
+    public bool IsLauncherBlocker => _importBlocker == ImportBlocker.LauncherRunning;
+
+    /// <summary>True when any operation panel (import, undo, recovery, dismiss, cleanup, file check) is active.</summary>
+    public bool IsOperationActive =>
+        ImportFlow.IsActive
+        || RollbackFlow.IsActive
+        || RecoveryFlow.IsActive
+        || DismissFlow.IsActive
+        || CleanupFlow.IsActive
+        || FileCheck.IsActive;
+
+    /// <summary>Language can be switched live while idle and no operation panel is open.</summary>
+    public bool CanChangeLanguage => !IsBusy && !IsOperationActive;
+
+    /// <summary>Applies an explicit language, persists it, and refreshes all ViewModel texts under Busy lock (B3).</summary>
+    public Task ChangeLanguageAsync(AppLanguage language) => ChangeLanguageAsync((AppLanguage?)language, null);
+
+    /// <summary>
+    /// Applies an explicit language or Auto (null -> system UI culture), persists it while respecting damaged settings
+    /// files (A2), and refreshes all ViewModel texts under Busy lock so no operation or duplicate switch can race (B3).
+    /// </summary>
+    public async Task ChangeLanguageAsync(AppLanguage? explicitLanguage, CultureInfo? systemUiCulture)
+    {
+        if (!CanChangeLanguage)
+        {
+            return;
+        }
+
+        using var operation = Busy.TryBegin(UiText.ActivityChangingLanguage);
+        if (operation is null)
+        {
+            return;
+        }
+
+        var target = explicitLanguage ?? AppLanguages.DetectFromCulture(systemUiCulture ?? CultureInfo.CurrentUICulture);
+        UiText.SetLanguage(target);
+        await Folders.SaveLanguageAsync(explicitLanguage);
+        RefreshLocalizedTexts();
+    }
+
+    /// <summary>Refreshes every ViewModel's localized text after a language change.</summary>
+    public void RefreshLocalizedTexts()
+    {
+        Folders.RefreshLocalizedTexts();
+        Launcher.RefreshLocalizedTexts();
+        Scan.RefreshLocalizedTexts();
+        InterruptedImports.RefreshLocalizedTexts();
+        History.RefreshLocalizedTexts();
+        UpdateHiddenSelected();
+        OnPropertyChanged(nameof(StatusLine));
+        OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(SelectedSummaryText));
+        OnPropertyChanged(nameof(HiddenSelectedText));
+        OnPropertyChanged(nameof(ImportButtonText));
+        OnPropertyChanged(nameof(ImportUnavailableReason));
+    }
 
     /// <summary>One plain reason why importing is unavailable; null when it is available.</summary>
     public string? ImportUnavailableReason => UiText.ImportBlockedReason(_importBlocker);
@@ -466,6 +553,8 @@ public sealed class MainViewModel : ObservableObject
         }
 
         RaiseOperationCommands();
+        OnPropertyChanged(nameof(IsOperationActive));
+        OnPropertyChanged(nameof(CanChangeLanguage));
 
         // An operation waiting for confirmation stands in the way of the import (with its own reason).
         UpdateImportAvailability();
@@ -518,6 +607,9 @@ public sealed class MainViewModel : ObservableObject
         {
             SelectedGames = selected;
             OnPropertyChanged(nameof(SelectedCount));
+            OnPropertyChanged(nameof(SelectedTotalBytes));
+            OnPropertyChanged(nameof(SelectedSummaryText));
+            OnPropertyChanged(nameof(ImportButtonText));
         }
 
         var importable = Scan.Games.Count(g => g.CanImport);
@@ -538,11 +630,24 @@ public sealed class MainViewModel : ObservableObject
             IsAnotherFlowConfirming(ImportFlow));
 
         // The confirmations depend on the same states (launcher, unfinished imports, busy).
+        UpdateHiddenSelected();
         ImportFlow.RaiseCommands();
         RollbackFlow.RaiseCommands();
         RecoveryFlow.RaiseCommands();
         DismissFlow.RaiseCommands();
         CleanupFlow.RaiseCommands();
         CheckFilesCommand.RaiseCanExecuteChanged();
+    }
+
+    private void UpdateHiddenSelected()
+    {
+        if (_selectedGames.Count == 0)
+        {
+            HiddenSelectedCount = 0;
+            return;
+        }
+
+        var visible = Scan.FilteredGames.ToHashSet();
+        HiddenSelectedCount = _selectedGames.Count(g => !visible.Contains(g));
     }
 }

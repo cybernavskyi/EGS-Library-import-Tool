@@ -37,6 +37,7 @@ public sealed class GameItemViewModel : ObservableObject
         SizeBytes = game.SelectedManifest?.BuildSize ?? 0;
         SizeText = SizeBytes > 0 ? UiText.FormatSize(SizeBytes) : null;
         FilesSummary = game.Files is null ? null : UiText.FilesSummary(game.Files);
+        FilesShortSummary = UiText.FilesShortSummary(game.Files);
 
         ConflictingEntries = game.ConflictingEntries
             .Select(c => new RegistryEntryItem(
@@ -107,6 +108,8 @@ public sealed class GameItemViewModel : ObservableObject
 
     public bool IsAlreadyRegistered => Status == GameStatus.AlreadyRegistered;
 
+    public bool IsProblem => !CanImport && !IsAlreadyRegistered;
+
     /// <summary>The game's information file was read, so all of its files can be checked in full.</summary>
     public bool CanCheckFiles => Game.SelectedManifest is { IsReadable: true };
 
@@ -115,11 +118,19 @@ public sealed class GameItemViewModel : ObservableObject
 
     public string? Version { get; }
 
+    public string VersionDisplay => Version ?? "-";
+
     public long SizeBytes { get; }
 
     public string? SizeText { get; }
 
+    public string SizeDisplay => SizeText ?? "-";
+
     public string? FilesSummary { get; }
+
+    public string FilesShortSummary { get; }
+
+    public bool HasFilesIssue => Game.Files is { IsComplete: false };
 
     public IReadOnlyList<RegistryEntryItem> ConflictingEntries { get; }
 

@@ -5,18 +5,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <!-- The colour and icon of a game's status; the text is the status label. Theme brushes follow light and dark. -->
-    <Grid>
-        <Border x:Name="ReadyBack" CornerRadius="4" Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" Visibility="Collapsed" />
-        <Border x:Name="ReplaceBack" CornerRadius="4" Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}" Visibility="Collapsed" />
-        <Border x:Name="RegisteredBack" CornerRadius="4" Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}" Visibility="Collapsed" />
-        <Border x:Name="ProblemBack" CornerRadius="4" Background="{ThemeResource SystemFillColorCautionBackgroundBrush}" Visibility="Collapsed" />
-        <StackPanel Margin="8,3" Orientation="Horizontal" Spacing="6">
-            <FontIcon x:Name="ReadyIcon" FontSize="12" Glyph="&#xE73E;" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Visibility="Collapsed" />
-            <FontIcon x:Name="ReplaceIcon" FontSize="12" Glyph="&#xE895;" Foreground="{ThemeResource SystemFillColorAttentionBrush}" Visibility="Collapsed" />
-            <FontIcon x:Name="RegisteredIcon" FontSize="12" Glyph="&#xE930;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
-            <FontIcon x:Name="ProblemIcon" FontSize="12" Glyph="&#xE7BA;" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
-            <TextBlock x:Name="Label" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" />
+    <!-- Compact (list row): sharp 6x6 semantic square + plain label. Boxed (inspector): 1px semantic border + mono label. -->
+    <Border
+        x:Name="Frame"
+        BorderThickness="0"
+        CornerRadius="0"
+        Padding="0">
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Rectangle x:Name="Dot" Width="6" Height="6" VerticalAlignment="Center" />
+            <TextBlock
+                x:Name="Label"
+                VerticalAlignment="Center"
+                FontFamily="Segoe UI Variable Text, Segoe UI"
+                FontSize="12"
+                TextWrapping="NoWrap" />
         </StackPanel>
-    </Grid>
+    </Border>
 </UserControl>

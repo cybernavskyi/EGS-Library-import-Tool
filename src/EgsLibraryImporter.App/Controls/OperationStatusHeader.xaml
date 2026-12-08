@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="EgsLibraryImporter.App.Controls.OperationStatusHeader"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:EgsLibraryImporter.App"
+    IsTabStop="False">
+
+    <!-- Semantic operation status banner (D1 + E1): WCAG AA text tokens + UIA LiveSetting announcement. -->
+    <Border
+        x:Name="StatusBanner"
+        Background="{ThemeResource HcSurfaceAltBrush}"
+        BorderBrush="{ThemeResource HcLineBrush}"
+        BorderThickness="1"
+        AutomationProperties.LiveSetting="Polite">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 3px semantic left bar -->
+            <Border Background="{ThemeResource HcOkBrush}" Visibility="{x:Bind local:Ui.ShowSeveritySuccess(Severity), Mode=OneWay}" />
+            <Border Background="{ThemeResource HcWarnBrush}" Visibility="{x:Bind local:Ui.ShowSeverityWarning(Severity), Mode=OneWay}" />
+            <Border Background="{ThemeResource HcRedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityError(Severity), Mode=OneWay}" />
+            <Border Background="{ThemeResource HcMutedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityInfo(Severity), Mode=OneWay}" />
+
+            <StackPanel Grid.Column="1" Padding="12,10" Spacing="4">
+                <!-- Kicker + severity tag (never red on success; all text tokens WCAG AA >= 4.5:1) -->
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock
+                        Style="{StaticResource HcMonoKickerStyle}"
+                        Foreground="{ThemeResource HcOkBrush}"
+                        Text="{x:Bind Kicker, Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.ShowSeveritySuccess(Severity), Mode=OneWay}" />
+                    <TextBlock
+                        Style="{StaticResource HcMonoKickerStyle}"
+                        Foreground="{ThemeResource HcWarnBrush}"
+                        Text="{x:Bind Kicker, Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.ShowSeverityWarning(Severity), Mode=OneWay}" />
+                    <TextBlock
+                        Style="{StaticResource HcMonoKickerStyle}"
+                        Foreground="{ThemeResource HcRedTextBrush}"
+                        Text="{x:Bind Kicker, Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.ShowSeverityError(Severity), Mode=OneWay}" />
+                    <TextBlock
+                        Style="{StaticResource HcMonoKickerStyle}"
+                        Foreground="{ThemeResource HcMutedBrush}"
+                        Text="{x:Bind Kicker, Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.ShowSeverityInfo(Severity), Mode=OneWay}" />
+
+                    <TextBlock
+                        Style="{StaticResource HcMonoKickerStyle}"
+                        Foreground="{ThemeResource HcOkBrush}"
+                        Text="{x:Bind local:Ui.SeverityLabel(Severity), Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.ShowSeveritySuccess(Severity), Mode=OneWay}" />
+                    <TextBlock
+                        Style="{StaticResource HcMonoKickerStyle}"
+                        Foreground="{ThemeResource HcWarnBrush}"
+                        Text="{x:Bind local:Ui.SeverityLabel(Severity), Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.ShowSeverityWarning(Severity), Mode=OneWay}" />
+                    <TextBlock
+                        Style="{StaticResource HcMonoKickerStyle}"
+                        Foreground="{ThemeResource HcRedTextBrush}"
+                        Text="{x:Bind local:Ui.SeverityLabel(Severity), Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.ShowSeverityError(Severity), Mode=OneWay}" />
+                </StackPanel>
+
+                <TextBlock
+                    Style="{StaticResource SectionTitleStyle}"
+                    FontSize="17"
+                    Text="{x:Bind Title, Mode=OneWay}" />
+                <TextBlock
+                    local:AutoHide.WhenEmpty="True"
+                    Style="{StaticResource SecondaryTextStyle}"
+                    Text="{x:Bind Message, Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -6,9 +6,8 @@
     IsTabStop="False"
     Visibility="Collapsed">
 
-    <!-- A label over a value; hidden while the value is empty. -->
     <StackPanel Spacing="2">
-        <TextBlock x:Name="LabelBlock" Style="{StaticResource LabelStyle}" />
+        <TextBlock x:Name="LabelBlock" Style="{StaticResource HcMonoKickerStyle}" />
         <TextBlock x:Name="ValueBlock" Style="{StaticResource TextStyle}" IsTextSelectionEnabled="True" />
     </StackPanel>
 </UserControl>

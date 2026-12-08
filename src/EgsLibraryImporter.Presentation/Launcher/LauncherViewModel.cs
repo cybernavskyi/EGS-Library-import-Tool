@@ -292,6 +292,15 @@ public sealed class LauncherViewModel : ObservableObject
         }
     }
 
+    /// <summary>Refreshes localized banner and confirmation texts after a live language switch and clears stale close result.</summary>
+    public void RefreshLocalizedTexts()
+    {
+        CloseResult = null;
+        RaiseBannerChanged();
+        OnPropertyChanged(nameof(ConfirmationTitle));
+        OnPropertyChanged(nameof(ConfirmationText));
+    }
+
     private void RaiseBannerChanged()
     {
         OnPropertyChanged(nameof(BannerTitle));

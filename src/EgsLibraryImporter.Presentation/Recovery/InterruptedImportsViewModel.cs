@@ -54,6 +54,8 @@ public sealed class InterruptedImportsViewModel : ObservableObject
     private readonly BusyTracker _busy;
     private readonly NotificationCenter _notifications;
     private InterruptedCheckStatus _checkStatus = InterruptedCheckStatus.NotChecked;
+    private IReadOnlyList<BackupInfo> _lastIncomplete = [];
+    private IReadOnlyList<BackupInfo> _lastUnreadable = [];
 
     public InterruptedImportsViewModel(ImportSettings settings, ImportServices services, BusyTracker busy, NotificationCenter notifications)
     {
@@ -139,17 +141,9 @@ public sealed class InterruptedImportsViewModel : ObservableObject
                 return (service.FindIncompleteImports(), service.FindPossiblyInterruptedImports());
             });
 
-            var zone = _services.Time.LocalTimeZone;
-            var items = incomplete
-                .Select(b => ToItem(b, InterruptedImportKind.Interrupted, ToLocal(b.CreatedAt, zone)))
-                .Concat(unreadable.Select(b => ToItem(b, InterruptedImportKind.UnreadableRecord, TimeFromId(b.Id))))
-                .ToList();
-
-            Items.Clear();
-            foreach (var item in items)
-            {
-                Items.Add(item);
-            }
+            _lastIncomplete = incomplete;
+            _lastUnreadable = unreadable;
+            RebuildItems();
 
             CheckStatus = InterruptedCheckStatus.Succeeded;
         }
@@ -159,6 +153,30 @@ public sealed class InterruptedImportsViewModel : ObservableObject
             CheckStatus = InterruptedCheckStatus.Failed;
             Items.Clear();
             _notifications.Add(UiText.InterruptedCheckFailed(ex));
+        }
+    }
+
+    /// <summary>Rebuilds localized items from the last check after a live language switch.</summary>
+    public void RefreshLocalizedTexts()
+    {
+        if (_checkStatus == InterruptedCheckStatus.Succeeded)
+        {
+            RebuildItems();
+        }
+    }
+
+    private void RebuildItems()
+    {
+        var zone = _services.Time.LocalTimeZone;
+        var items = _lastIncomplete
+            .Select(b => ToItem(b, InterruptedImportKind.Interrupted, ToLocal(b.CreatedAt, zone)))
+            .Concat(_lastUnreadable.Select(b => ToItem(b, InterruptedImportKind.UnreadableRecord, TimeFromId(b.Id))))
+            .ToList();
+
+        Items.Clear();
+        foreach (var item in items)
+        {
+            Items.Add(item);
         }
     }
 

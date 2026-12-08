@@ -7,6 +7,9 @@ public sealed record UserSettings
 
     /// <summary>Folders searched for games, in the order the user added them.</summary>
     public IReadOnlyList<string> ScanFolders { get; init; } = [];
+
+    /// <summary>Explicit interface language code ("en", "ru", "uk"), or null to follow the Windows UI language.</summary>
+    public string? Language { get; init; }
 }
 
 public enum SettingsLoadStatus

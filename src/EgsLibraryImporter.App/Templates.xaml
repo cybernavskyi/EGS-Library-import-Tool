@@ -9,118 +9,622 @@
     xmlns:text="using:EgsLibraryImporter.Presentation.Text"
     xmlns:importing="using:EgsLibraryImporter.Presentation.Importing">
 
-    <!-- ============================================================ Styles -->
+    <!-- ============================================================ Typography (DESIGN.md: 3-size body + mono meta) -->
 
-    <!-- A framed group of the window (folders, search, details, an import of the history). -->
-    <Style x:Key="CardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="16" />
-    </Style>
-
-    <Style x:Key="SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+    <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style x:Key="LabelStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+    <Style x:Key="LabelStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style x:Key="TextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+    <Style x:Key="TextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="19" />
+    </Style>
+
+    <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource HcMutedBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="17" />
+    </Style>
+
+    <!-- Non-italic calm reason text (DESIGN.md bans italics for Cyrillic legibility). -->
+    <Style x:Key="ReasonTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource HcMutedBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="17" />
+    </Style>
+
+    <Style x:Key="HcMonoStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{ThemeResource HcMutedBrush}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+    </Style>
+
+    <Style x:Key="HcMonoKickerStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CharacterSpacing" Value="40" />
+        <Setter Property="Foreground" Value="{ThemeResource HcMutedBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style x:Key="SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-    </Style>
-
-    <!-- A path on one line, shortened with an ellipsis; the full path is in the tooltip. -->
-    <Style x:Key="PathTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Style x:Key="PathTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="11" />
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource HcMutedBrush}" />
     </Style>
 
-    <!-- A path that wraps (details), selectable. -->
-    <Style x:Key="WrappedPathTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Style x:Key="WrappedPathTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="11" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="IsTextSelectionEnabled" Value="True" />
-        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-    </Style>
-
-    <!-- Why something is unavailable right now. -->
-    <Style x:Key="ReasonTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="FontStyle" Value="Italic" />
-        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource HcMutedBrush}" />
     </Style>
 
     <Style x:Key="DetailsTextStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="Consolas" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="IsTextSelectionEnabled" Value="True" />
     </Style>
 
-    <!-- A status inside a panel: always shown, never closed by the user. -->
-    <Style x:Key="PanelInfoBarStyle" TargetType="InfoBar">
-        <Setter Property="IsOpen" Value="True" />
-        <Setter Property="IsClosable" Value="False" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <!-- ============================================================ Surfaces & Containers (0px radius, 1px hairline) -->
+
+    <Style x:Key="CardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource HcSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="16" />
     </Style>
 
-    <!-- ============================================================ Templates -->
+    <Style x:Key="HcCalloutStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource HcSurfaceAltBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
 
-    <!-- One sentence of a list of notes, with a bullet. -->
+    <!-- ============================================================ Buttons (DESIGN.md: 0px sharp print geometry) -->
+
+    <!-- Single focal CTA: HardCore red (#E74444) with #000000 bold text (5.3:1 WCAG AA). -->
+    <Style x:Key="HcPrimaryButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource HcRedBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource HcRedInkBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcRedBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border
+                        x:Name="RootBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="0"
+                        Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcRedHoverBrush}" />
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcRedHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcRedPressedBrush}" />
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcRedPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcRedDisabledBgBrush}" />
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcRedDisabledBgBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource HcRedDisabledInkBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Solid dark/inverse button (like HardCore's solid black action buttons). -->
+    <Style x:Key="HcDarkButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource HcBtnDarkBgBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource HcBtnDarkInkBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcBtnDarkBgBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border
+                        x:Name="RootBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="0"
+                        Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnDarkHoverBrush}" />
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcBtnDarkHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnDarkPressedBrush}" />
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcBtnDarkPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Strong outlined secondary button (1px ink border). -->
+    <Style x:Key="HcSecondaryButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcLineStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border
+                        x:Name="RootBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="0"
+                        Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnSecHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnSecPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Subtle hairline button (1px HcLineBrush). -->
+    <Style x:Key="HcSubtleButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border
+                        x:Name="RootBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="0"
+                        Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnSecHoverBrush}" />
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcMutedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnSecPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Compact inline link-style button for quick fixes (WCAG AA HcRedTextBrush >= 5.39:1). -->
+    <Style x:Key="HcInlineAccentLinkStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource HcRedTextBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="RootBorder" Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.75" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.55" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.35" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Flat sharp TextBox -->
+    <Style x:Key="HcTextBoxStyle" TargetType="TextBox">
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcLineBrush}" />
+        <Setter Property="Background" Value="{ThemeResource HcSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="MinHeight" Value="30" />
+    </Style>
+
+    <!-- Flat sharp titlebar language DropDownButton (B1) -->
+    <Style x:Key="HcLanguageDropDownStyle" TargetType="DropDownButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource HcInkBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource HcLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Accessible RadioButton for TitleBar section tabs (D4: UIA IsSelected + bold + 2px red underline). -->
+    <Style x:Key="HcNavTabRadioStyle" TargetType="RadioButton">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="43" />
+        <Setter Property="Height" Value="43" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border
+                        x:Name="RootBorder"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="0,0,0,2"
+                        Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnSecHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnSecPressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcRedBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource HcInkBrush}" />
+                                        <Setter Target="ContentPresenter.FontWeight" Value="Bold" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{ThemeResource HcMutedBrush}"
+                            FontWeight="Medium" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Accessible RadioButton for game status filter pills (D4: UIA IsSelected + 2px border + inverted fill + bold). -->
+    <Style x:Key="HcFilterRadioStyle" TargetType="RadioButton">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border
+                        x:Name="RootBorder"
+                        Background="Transparent"
+                        BorderBrush="{ThemeResource HcLineBrush}"
+                        BorderThickness="1"
+                        CornerRadius="0"
+                        Padding="{TemplateBinding Padding}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcLineStrongBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.82" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootBorder.Background" Value="{ThemeResource HcBtnDarkBgBrush}" />
+                                        <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource HcLineStrongBrush}" />
+                                        <Setter Target="RootBorder.BorderThickness" Value="2" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource HcBtnDarkInkBrush}" />
+                                        <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{ThemeResource HcMutedBrush}"
+                            FontWeight="Normal" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ============================================================ Shared Templates -->
+
     <DataTemplate x:Key="BulletTemplate" x:DataType="x:String">
         <Grid Margin="0,2" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Ellipse Width="5" Height="5" Margin="0,8,0,0" VerticalAlignment="Top" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Rectangle Width="4" Height="4" Margin="0,7,0,0" VerticalAlignment="Top" Fill="{ThemeResource HcInkBrush}" />
             <TextBlock Grid.Column="1" Style="{StaticResource TextStyle}" Text="{x:Bind}" />
         </Grid>
     </DataTemplate>
 
-    <!-- A path or file name in a list, wrapped and selectable. -->
     <DataTemplate x:Key="PathTemplate" x:DataType="x:String">
         <TextBlock Margin="0,1" Style="{StaticResource WrappedPathTextStyle}" Text="{x:Bind}" />
     </DataTemplate>
 
-    <!-- A message about the search: stays while the result is shown. -->
+    <!-- Flat editorial search notice (replaces heavy InfoBar box). -->
     <DataTemplate x:Key="NoticeTemplate" x:DataType="presentation:Notification">
-        <InfoBar
+        <Border
             Margin="0,0,0,8"
-            Style="{StaticResource PanelInfoBarStyle}"
-            Title="{x:Bind Title}"
-            Message="{x:Bind Message}"
-            Severity="{x:Bind local:Ui.Severity(Severity)}">
-            <controls:TechnicalDetails Margin="0,0,0,12" Text="{x:Bind Details}" />
-        </InfoBar>
+            Background="{ThemeResource HcSurfaceAltBrush}"
+            BorderBrush="{ThemeResource HcLineBrush}"
+            BorderThickness="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{ThemeResource HcOkBrush}" Visibility="{x:Bind local:Ui.ShowSeveritySuccess(Severity)}" />
+                <Border Background="{ThemeResource HcWarnBrush}" Visibility="{x:Bind local:Ui.ShowSeverityWarning(Severity)}" />
+                <Border Background="{ThemeResource HcRedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityError(Severity)}" />
+                <Border Background="{ThemeResource HcMutedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityInfo(Severity)}" />
+                <StackPanel Grid.Column="1" Padding="12,8" Spacing="4">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Message}" />
+                    <controls:TechnicalDetails Margin="0,4,0,0" Text="{x:Bind Details}" />
+                </StackPanel>
+            </Grid>
+        </Border>
     </DataTemplate>
 
-    <!-- A message for the user: stays until it is dismissed. -->
+    <!-- Dismissible user notification strip (flat editorial, no InfoBar clutter). -->
     <DataTemplate x:Key="NotificationTemplate" x:DataType="presentation:Notification">
-        <InfoBar
-            Margin="0,0,0,8"
-            IsOpen="True"
-            IsClosable="True"
-            Title="{x:Bind Title}"
-            Message="{x:Bind Message}"
-            Severity="{x:Bind local:Ui.Severity(Severity)}"
-            CloseButtonCommand="{x:Bind local:AppShell.Main.Notifications.DismissCommand}"
-            CloseButtonCommandParameter="{x:Bind}">
-            <controls:TechnicalDetails Margin="0,0,0,12" Text="{x:Bind Details}" />
-        </InfoBar>
+        <Border
+            Margin="0,0,0,6"
+            Background="{ThemeResource HcSurfaceAltBrush}"
+            BorderBrush="{ThemeResource HcLineBrush}"
+            BorderThickness="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{ThemeResource HcOkBrush}" Visibility="{x:Bind local:Ui.ShowSeveritySuccess(Severity)}" />
+                <Border Background="{ThemeResource HcWarnBrush}" Visibility="{x:Bind local:Ui.ShowSeverityWarning(Severity)}" />
+                <Border Background="{ThemeResource HcRedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityError(Severity)}" />
+                <Border Background="{ThemeResource HcMutedBrush}" Visibility="{x:Bind local:Ui.ShowSeverityInfo(Severity)}" />
+                <StackPanel Grid.Column="1" Padding="12,8" Spacing="4">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind Title}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Message}" />
+                    <controls:TechnicalDetails Margin="0,2,0,0" Text="{x:Bind Details}" />
+                </StackPanel>
+                <Button
+                    Grid.Column="2"
+                    Margin="0,4,4,0"
+                    VerticalAlignment="Top"
+                    Padding="8,4"
+                    Style="{StaticResource HcSubtleButtonStyle}"
+                    BorderThickness="0"
+                    AutomationProperties.Name="{x:Bind text:UiText.DismissMessageName}"
+                    Command="{x:Bind local:AppShell.Main.Notifications.DismissCommand}"
+                    CommandParameter="{x:Bind}"
+                    Content="&#x2715;" />
+            </Grid>
+        </Border>
     </DataTemplate>
 
     <!-- One action of an undo or recovery for one game. -->
     <DataTemplate x:Key="RollbackActionTemplate" x:DataType="importing:RollbackActionItem">
-        <StackPanel Margin="12,4,0,4" Spacing="2">
+        <StackPanel Margin="10,4,0,4" Spacing="2">
             <TextBlock Style="{StaticResource TextStyle}" Text="{x:Bind Text}" />
             <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind StatusText}" />
             <TextBlock Style="{StaticResource PathTextStyle}" Text="{x:Bind Path}" ToolTipService.ToolTip="{x:Bind Path}" />

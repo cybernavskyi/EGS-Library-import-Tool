@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Sharp editorial geometry across all WinUI controls (DESIGN.md: 0px default radius). -->
+    <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- Surfaces -->
+            <SolidColorBrush x:Key="HcBgBrush" Color="#FAFAFA" />
+            <SolidColorBrush x:Key="HcSurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="HcSurfaceAltBrush" Color="#F3F3F4" />
+
+            <!-- Typography -->
+            <SolidColorBrush x:Key="HcInkBrush" Color="#242424" />
+            <SolidColorBrush x:Key="HcInkDeepBrush" Color="#000000" />
+            <SolidColorBrush x:Key="HcMutedBrush" Color="#6B6B6B" />
+
+            <!-- Lines & Borders -->
+            <SolidColorBrush x:Key="HcLineBrush" Color="#E2E2E4" />
+            <SolidColorBrush x:Key="HcLineStrongBrush" Color="#242424" />
+
+            <!-- Primary Focal Accent (HardCore Red; #000000 text = 5.31:1 / 6.18:1 / 7.39:1 WCAG AA) -->
+            <SolidColorBrush x:Key="HcRedBrush" Color="#E74444" />
+            <SolidColorBrush x:Key="HcRedHoverBrush" Color="#EC5A5A" />
+            <SolidColorBrush x:Key="HcRedPressedBrush" Color="#F17272" />
+            <SolidColorBrush x:Key="HcRedInkBrush" Color="#000000" />
+            <SolidColorBrush x:Key="HcRedTextBrush" Color="#C62828" />
+            <SolidColorBrush x:Key="HcRedDisabledBgBrush" Color="#F4B8B8" />
+            <SolidColorBrush x:Key="HcRedDisabledInkBrush" Color="#592222" />
+
+            <!-- Semantic Status (muted, WCAG AA >= 4.5:1 on bg/surface/surfaceAlt) -->
+            <SolidColorBrush x:Key="HcOkBrush" Color="#1E7E45" />
+            <SolidColorBrush x:Key="HcWarnBrush" Color="#9A5400" />
+            <SolidColorBrush x:Key="HcErrBrush" Color="#C62828" />
+
+            <!-- Interactive states -->
+            <SolidColorBrush x:Key="HcRowHoverBrush" Color="#F2F2F3" />
+            <SolidColorBrush x:Key="HcRowSelectedBrush" Color="#EFEFF1" />
+            <SolidColorBrush x:Key="HcBtnSecHoverBrush" Color="#ECECEE" />
+            <SolidColorBrush x:Key="HcBtnSecPressedBrush" Color="#E1E1E4" />
+            <SolidColorBrush x:Key="HcBtnDarkBgBrush" Color="#242424" />
+            <SolidColorBrush x:Key="HcBtnDarkHoverBrush" Color="#3A3A3D" />
+            <SolidColorBrush x:Key="HcBtnDarkPressedBrush" Color="#141414" />
+            <SolidColorBrush x:Key="HcBtnDarkInkBrush" Color="#FFFFFF" />
+
+            <!-- WinUI control overrides so native states stay crisp and non-default -->
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#E74444" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#EC5A5A" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#F17272" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#E74444" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#EC5A5A" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#F17272" />
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#000000" />
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#000000" />
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#000000" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#6B6B6B" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#242424" />
+            <SolidColorBrush x:Key="ProgressBarForeground" Color="#E74444" />
+            <SolidColorBrush x:Key="ProgressRingForeground" Color="#E74444" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#242424" />
+            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="#242424" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#F2F2F3" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#EFEFF1" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#E8E8EB" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#E1E1E5" />
+            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#E74444" />
+            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="#E74444" />
+            <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#242424" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Default">
+            <!-- Surfaces (Dark matte graphite) -->
+            <SolidColorBrush x:Key="HcBgBrush" Color="#161616" />
+            <SolidColorBrush x:Key="HcSurfaceBrush" Color="#1C1C1C" />
+            <SolidColorBrush x:Key="HcSurfaceAltBrush" Color="#222224" />
+
+            <!-- Typography -->
+            <SolidColorBrush x:Key="HcInkBrush" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="HcInkDeepBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="HcMutedBrush" Color="#9E9E9E" />
+
+            <!-- Lines & Borders -->
+            <SolidColorBrush x:Key="HcLineBrush" Color="#2E2E30" />
+            <SolidColorBrush x:Key="HcLineStrongBrush" Color="#E6E6E6" />
+
+            <!-- Primary Focal Accent (HardCore Red; #000000 text = 5.31:1 / 6.18:1 / 7.39:1 WCAG AA) -->
+            <SolidColorBrush x:Key="HcRedBrush" Color="#E74444" />
+            <SolidColorBrush x:Key="HcRedHoverBrush" Color="#EC5A5A" />
+            <SolidColorBrush x:Key="HcRedPressedBrush" Color="#F17272" />
+            <SolidColorBrush x:Key="HcRedInkBrush" Color="#000000" />
+            <SolidColorBrush x:Key="HcRedTextBrush" Color="#F06565" />
+            <SolidColorBrush x:Key="HcRedDisabledBgBrush" Color="#552525" />
+            <SolidColorBrush x:Key="HcRedDisabledInkBrush" Color="#9E7777" />
+
+            <!-- Semantic Status (WCAG AA >= 4.5:1 on bg/surface/surfaceAlt) -->
+            <SolidColorBrush x:Key="HcOkBrush" Color="#4AC27B" />
+            <SolidColorBrush x:Key="HcWarnBrush" Color="#F0A23A" />
+            <SolidColorBrush x:Key="HcErrBrush" Color="#F06565" />
+
+            <!-- Interactive states -->
+            <SolidColorBrush x:Key="HcRowHoverBrush" Color="#222225" />
+            <SolidColorBrush x:Key="HcRowSelectedBrush" Color="#27272B" />
+            <SolidColorBrush x:Key="HcBtnSecHoverBrush" Color="#28282B" />
+            <SolidColorBrush x:Key="HcBtnSecPressedBrush" Color="#323236" />
+            <SolidColorBrush x:Key="HcBtnDarkBgBrush" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="HcBtnDarkHoverBrush" Color="#DEDEE0" />
+            <SolidColorBrush x:Key="HcBtnDarkPressedBrush" Color="#C8C8CC" />
+            <SolidColorBrush x:Key="HcBtnDarkInkBrush" Color="#161616" />
+
+            <!-- WinUI control overrides -->
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#E74444" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#EC5A5A" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#F17272" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#E74444" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#EC5A5A" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#F17272" />
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#000000" />
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#000000" />
+            <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#000000" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#9E9E9E" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ProgressBarForeground" Color="#E74444" />
+            <SolidColorBrush x:Key="ProgressRingForeground" Color="#E74444" />
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#E6E6E6" />
+            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#222225" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#27272B" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#2D2D32" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#34343A" />
+            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#E74444" />
+            <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="#E74444" />
+            <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#1C1C1C" />
+            <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#E6E6E6" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+</ResourceDictionary>
